@@ -9,7 +9,8 @@ there.
 The work it is for: household chores. Dishes, laundry, sorting and cleaning, in rooms built for people.
 
 **Status: rung 0, the arithmetic, has passed.** Two physics engines, our own and MuJoCo, [agree with the exact
-formulas](rungs/0-ruler/RESULT-3.md). It took three rounds. Nothing has been measured in the real world yet; that starts with rung 1.
+formulas](rungs/0-ruler/RESULT-3.md). It took three rounds. Nothing has been measured in the real world yet. That starts with
+[rung 1](docs/rung-1.md), whose parts are ready to print.
 
 - [PLAN.md](PLAN.md): what we do, in which order, and when a step has passed.
 - [Cut the load, then choose gears](research/reports/Robot%20actuation%20and%20automation.md): which motors and gears, automation,

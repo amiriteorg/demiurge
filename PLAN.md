@@ -90,7 +90,7 @@ Preparing the next one is fine: simulation, printing, and a person steering the 
 | | The thing | The new unknown | Passes when (*proposed*) |
 |---|---|---|---|
 | 0 | **The ruler.** A pendulum, a sliding block and a bounce, computed only | Is our own arithmetic right? | Two independent engines agree with the exact formulas within 1 %, and halving the time step moves no answer by more than 0.1 %. **Passed on 31 December 2026, [third round](rungs/0-ruler/RESULT-3.md)** |
-| 1 | **One slide.** An object slides off a small ramp and across a table, filmed from above beside a tape measure. Then a tray that tilts by itself, hundreds of times | Friction | [See below](#rung-1-in-detail) |
+| 1 | **One slide.** An object slides off a small ramp and across a table, filmed from above beside a tape measure. Then a tray that tilts by itself, hundreds of times | Friction | [See below](#rung-1-in-detail). [What to print and do](docs/rung-1.md) |
 | 2 | **One joint.** A geared servo with its own position sensor, a link, a known weight. Then a second kind of joint | The motor: torque, drag, delay, play, heat | In 20 new motions with a weight it hasn't seen, the measured angle stays inside the predicted 90 % range in at least 16, and that range is no wider than ±2°. [What to measure](docs/rung-2.md) |
 | 3 | **One touch.** The same joint goes down until it feels something, taps, and presses on a plate that measures force | Making and breaking contact | Peak and holding force fall inside the predicted range in 16 of 20 |
 | 4 | **One arm.** An SO-101 sorts cutlery into a tray and may skip a piece | Grasping and seeing | Real success over 50 tries is within 10 points of what the simulation said. [See below](#rung-4-in-detail) |
