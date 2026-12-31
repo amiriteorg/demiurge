@@ -10,10 +10,10 @@ It isn't a planner. It looks for one posture for each thing:
 - All things stay where the scan has them, and drawers and doors stay shut.
 It doesn't check the way of the arm into that posture, or that the thing comes out, or that it is light enough.
 
-    ... reach.py --robot ours --ports left,right --out /tmp/both.csv     our suction ports in other hands than the design has them in, or "none"
+    ... reach.py --robot ours --ports left,right --out /tmp/both.csv     a suction cup in other hands than the design has it in, or "none"
 
 Three answers for each thing:  reach  the hand gets there;  jaws  and the thing fits between the jaws there (cloth always does);  cup  York's suction cup, or
-the small ports in his or our finger tips, get there square to the face.
+the small one in a finger tip of his or ours, gets there square to the face.
 """
 
 import argparse
@@ -35,7 +35,7 @@ THINGS = HERE.parent / "research" / "scanned_home" / "plain.csv"
 START = (1.4, -0.55, 0.0)  # where York's robot starts
 X, Y = (-3.80, 4.52), (-1.78, 1.34)  # the flat
 CELL, HEADINGS = 0.04, 24
-KINDS = dict(york=(1, 2, 5, 3, 4), ours=(3, 4))  # the grips by suction, in the order in which they are tried. 3 and 4 are ports in the finger tips
+KINDS = dict(york=(1, 2, 5, 3, 4), ours=(3,))  # the grips by suction, in the order in which they are tried. 3 and 4 are small ones in a finger
 
 
 def flat(kind):
@@ -60,7 +60,7 @@ def flat(kind):
 
 def put_in(kind, ports=None):
     if ports is not None:
-        B.D.PORTS["hands"] = tuple(ports)
+        B.D.PORT["hands"] = tuple(ports)
     r = {"ours": B.Ours, "york": B.Yorks}[kind](text=flat(kind))
     m = r.m
     for g in range(m.ngeom):  # the things needn't be checked against each other
@@ -199,7 +199,7 @@ def posture(r, thing, stands, rng, P, R, wide, kind, checks):
     tries = 0
     while done < checks and tries < 12 * checks:
         tries += 1
-        hands = B.D.PORTS["hands"] if kind and r.name == "ours" else B.SIDES
+        hands = B.D.PORT["hands"] if kind and r.name == "ours" else B.SIDES
         k, (x, y, a), s = rng.integers(len(P)), near[rng.integers(len(near))], hands[rng.integers(len(hands))]
         c = np.array([[cos(a), sin(a), 0], [-sin(a), cos(a), 0], [0, 0, 1]])  # from the flat to the robot
         p, H = c @ (P[k] - (x, y, 0)), c @ R[k]
@@ -281,7 +281,7 @@ def main():
     a.add_argument("--spare", type=float, default=0.0, help="what stays clear round it while it drives, metres")
     a.add_argument("--seed", type=int, default=1)
     a.add_argument("--only", default="")
-    a.add_argument("--ports", default=",".join(B.D.PORTS["hands"]), help="our hands with suction ports: left, right, left,right or none")
+    a.add_argument("--ports", default=",".join(B.D.PORT["hands"]), help="our hands with a suction cup: left, right, left,right or none")
     a.add_argument("--out", default=str(HERE / "reach.csv"))
     a = a.parse_args()
     ports = tuple(s for s in B.SIDES if s in a.ports.split(","))

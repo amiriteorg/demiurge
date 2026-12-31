@@ -144,7 +144,7 @@
         <geom class="own-right-upper" type="cylinder" fromto="0.32 0 -0.02 0.32 0 0.02" size="0.04" mass="0.138" rgba="0.055 0.055 0.06 1" />
         <body name="right-fore" pos="0.32 0 0"><joint name="right-elbow" axis="0 0 1" range="-3.2 3.2" armature="0.02" damping="0.3" frictionloss="1.07"/>
           <geom class="own-right" type="cylinder" fromto="0 0 0.023 0 0 0.073" size="0.044" mass="0.809" rgba="0.10 0.10 0.105 1" />
-          <geom class="own-right" type="box" pos="0.22 0 0.048" size="0.21 0.03 0.022" mass="0.6095" rgba="0.055 0.055 0.06 1" />
+          <geom class="own-right" type="box" pos="0.22 0 0.048" size="0.21 0.03 0.022" mass="0.6028" rgba="0.055 0.055 0.06 1" />
           <geom class="own-right" type="cylinder" fromto="0.43 0 0.023 0.43 0 0.073" size="0.032" mass="0.4112" rgba="0.10 0.10 0.105 1" />
           <body name="right-yoke" pos="0.43 0 0"><joint name="right-yaw" axis="0 0 1" range="-3 3" armature="0.005" damping="0.3" frictionloss="0.13"/>
             <geom class="own-right" type="cylinder" fromto="0 0 0.006 0 0 0.02" size="0.032" mass="0.06" rgba="0.10 0.10 0.105 1" />
@@ -160,7 +160,7 @@
                 <site name="right-grip" pos="0.21 0 0" size=".004" rgba="0 0 0 0"/>
                 <body name="right-finger-a"><joint name="right-finger-a" type="slide" axis="0 1 0" range="0 0.055" armature="0.05" damping="4" frictionloss="1"/>
               <geom class="own-pad-right" type="box" pos="0.1595 0.007 0" size="0.0125 0.007 0.011" mass="0.0275" rgba="0.10 0.10 0.105 1" />
-              <geom class="own-pad-right" type="box" pos="0.1985 0.007 0" size="0.0265 0.007 0.01" mass="0.04083" rgba="0.03 0.03 0.03 1" /><geom class="own-seen" type="cylinder" fromto="0.225 0.007 0.003 0.23 0.007 0.003" size="0.006" mass="0" rgba="0.03 0.03 0.03 1" /><geom class="own-seen" type="cylinder" fromto="0.218 0.007 0.003 0.225 0.007 0.003" size="0.0045" mass="0" rgba="0.03 0.03 0.03 1" /><site name="right-port-tip" pos="0.23 0.007 0.003" xyaxes="1 0 0 0 1 0" size=".002" rgba="0 0 0 0"/><geom class="own-seen" type="cylinder" fromto="0.20313 0.007 -0.011076 0.204 0.007 -0.016" size="0.006" mass="0" rgba="0.03 0.03 0.03 1" /><geom class="own-seen" type="cylinder" fromto="0.20192 0.007 -0.0041822 0.20313 0.007 -0.011076" size="0.0045" mass="0" rgba="0.03 0.03 0.03 1" /><site name="right-port-edge" pos="0.204 0.007 -0.016" xyaxes="0.17362 0 -0.98481 0 -1 0" size=".002" rgba="0 0 0 0"/></body>
+              <geom class="own-pad-right" type="box" pos="0.1985 0.007 0" size="0.0265 0.007 0.01" mass="0.0375" rgba="0.03 0.03 0.03 1" /><geom class="own-seen" type="cylinder" fromto="0.225 0.007 0 0.23 0.007 0" size="0.006" mass="0" rgba="0.03 0.03 0.03 1" /><site name="right-port" pos="0.23 0.007 0" size=".002" rgba="0 0 0 0"/></body>
                 <body name="right-finger-b"><joint name="right-finger-b" type="slide" axis="0 -1 0" range="0 0.055" armature="0.05" damping="4" frictionloss="1"/>
               <geom class="own-pad-right" type="box" pos="0.1595 -0.006 0" size="0.0125 0.006 0.011" mass="0.0275" rgba="0.10 0.10 0.105 1" />
               <geom class="own-pad-right" type="box" pos="0.1985 -0.0045 0" size="0.0265 0.0045 0.01" mass="0.0275" rgba="0.03 0.03 0.03 1" /></body>

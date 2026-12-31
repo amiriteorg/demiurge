@@ -134,19 +134,13 @@ def jaw():
     return p
 
 
-def jaw_with_ports():
-    """Finger a of the right hand: 14 mm thick, with a pocket for a cup of 12 mm in the tip and one in the edge, and a channel for each hose. The hand's x is x here."""
-    T, x0 = 1000 * D.PORTS["thick"], 147
-    MID = (Align.MIN, Align.MIN, Align.CENTER)
+def jaw_with_cup():
+    """Finger a of the right hand: 14 mm thick, with a pocket for a bellows cup of 12 mm in the tip and a channel for its hose."""
+    T, MID = 1000 * D.PORT["thick"], (Align.MIN, Align.MIN, Align.CENTER)
     p = Box(25, T, 22, align=MID) + Pos(25, 0, 0) * Box(53, T, 20, align=MID)
     p -= Pos(12, 6, 0) * Rot(90, 0, 0) * Cylinder(5.1, 40)
-    for k, deep in (("tip", 12), ("edge", 9)):
-        at, F = D.port_frame(k)
-        out = Plane(origin=tuple(1000 * at - (x0, 0, 0) - 5 * F[:, 0]), z_dir=tuple(-F[:, 0]))
-        p -= out.location * Cylinder(5.7, deep, align=MIN)
-    for y, z, end in ((4.5, 6.5, 66), (9.5, 6.5, 57)):
-        p -= Pos(18, y, z) * Rot(0, 90, 0) * Cylinder(1.6, end - 18, align=MIN)
-    return p
+    p -= Pos(78, T / 2, 0) * Rot(0, 90, 0) * Cylinder(5.7, 24)
+    return p - Pos(21, T / 2, 0) * Rot(0, 90, 0) * Cylinder(2.1, 50, align=MIN) - Pos(23, T, 0) * Box(5, T, 4.2)
 
 
 def worm_housing():
@@ -245,7 +239,7 @@ CUT = {
     "end-plate-wrist": (lambda: end_plate(64, 37, 90, 60), 4), "wheel-fork": (fork, 4), "yoke-plate": (yoke_plate, 4), "hand-plate": (hand_plate, 4), "top-beam": (top_beam, 1), "lintel-post": (lintel_post, 2),
 }
 PRINTED = {
-    "palm": (palm, 2), "jaw": (jaw, 3), "jaw-with-ports": (jaw_with_ports, 1), "worm-housing": (worm_housing, 2), "wrist-housing": (wrist_housing, 2), "balancer-foot": (balancer_foot, 2), "base-cover-quarter": (base_cover, 4), "camera-bracket": (camera_bracket, 1),
+    "palm": (palm, 2), "jaw": (jaw, 3), "jaw-with-cup": (jaw_with_cup, 1), "worm-housing": (worm_housing, 2), "wrist-housing": (wrist_housing, 2), "balancer-foot": (balancer_foot, 2), "base-cover-quarter": (base_cover, 4), "camera-bracket": (camera_bracket, 1),
     "duct-piece": (duct_piece, 13), "duct-piece-with-stops": (lambda: duct_piece(True), 1), "vault": (vault, 2),  # the mirror picture for the other side
     "beam-skin": (beam_skin, 1), "lintel-half": (lintel_half, 2),
 }

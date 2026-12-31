@@ -193,13 +193,11 @@ class Ours(Common):
 
     def ways(self, s, p, R, kind=0):
         """Every way to have the middle of the grip at p, in the robot's own frame, with the hand turned as R (x: the way it points, y: from jaw to jaw).
-        kind 3 and 4 are the suction ports in the tip and in the edge of the shut jaws, as with York's hand: p is where the lip touches, x of R the way out of it."""
+        kind 3 is the suction cup in the tip of the shut jaws, numbered as with York's hand: p is where its lip touches."""
         if kind:
-            if s not in D.PORTS["hands"]:
+            if s not in D.PORT["hands"]:
                 return []
-            at, F = D.port_frame({3: "tip", 4: "edge"}[kind])
-            R = R @ F.T
-            p = np.array(p) - R @ (at - (D.GRIP, 0, 0))
+            p = np.array(p) - R @ (np.array(D.PORT["at"]) - (D.GRIP, 0, 0))
         d = R[:, 0]
         bend = float(np.arcsin(np.clip(d[2], -1, 1)))
         out = []

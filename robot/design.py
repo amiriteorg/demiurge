@@ -59,9 +59,8 @@ UPPER, FORE = 0.32, 0.43  # shoulder to elbow, elbow to wrist: so unequal that t
 DROP = 0.07  # the wrist's bending axis lies so far below the middle of the upper arm; the forearm passes above the upper arm
 GRIP = 0.21  # from that axis to the middle of the grip
 OPEN = 0.055  # how far each jaw goes from the middle
-# Suction: two silicone bellows cups of 12 mm in finger a of one hand. Where each lip is, from the wrist's bending axis with the jaws shut, and how far it leans. The tip's
-# cup looks ahead. The edge's looks to the side of the hand, so that a level hand can come down on a thing
-PORTS = dict(hands=("right",), thick=0.014, tip=dict(at=(0.230, 0.007, 0.003), lean=0.0), edge=dict(at=(0.204, 0.007, -0.016), lean=0.1745))
+# Suction: a silicone bellows cup of 12 mm in the tip of finger a of one hand, looking ahead. Where its lip is, from the wrist's bending axis with the jaws shut
+PORT = dict(hands=("right",), thick=0.014, at=(0.230, 0.007, 0.0))
 JAW_SPEED = 0.03  # m/s, each jaw: a Tr8 x 2 screw at 900 turns a minute
 WORM = dict(ratio=30, good=0.36, wheel=0.045, worm=0.025)  # good: share of the motor's work that arrives (computed in structure.py for a friction of 0.10, a guess)
 
@@ -119,13 +118,13 @@ MASS = {
     "hand": [("fork, turning motor EL05, collar", 0.352, 2, "maker, rest guess")],
     "palm": [("screw, rods, gear motor, printed housing", 0.47, 2, "guess")],
     "finger": [("jaw with soft pad", 0.055, 4, "guess")],
-    "suction": [("two cups and hoses on one arm", 0.04, 1, "guess"), ("pump, valves, sensor, lined box", 0.35, 1, "guess")],
+    "suction": [("cup and hose on one arm", 0.03, 1, "guess"), ("pump, valves, sensor, lined box", 0.35, 1, "guess")],
 }
 one = lambda k: sum(kg for _, kg, _, _ in MASS[k])
 every = lambda k: sum(kg * n for _, kg, n, _ in MASS[k])
 ON_LIFT = one("carriage") + one("upper") + one("fore") + one("yoke") + one("hand") + one("palm") + 2 * one("finger")  # what hangs on one lift
 HAND_KG = one("hand") + one("palm") + 2 * one("finger")  # beyond the bending axis
-PORTS_KG = MASS["suction"][0][1]
+PORT_KG = MASS["suction"][0][1]
 HAND_AT = (0.07 * 0.030 + 0.282 * 0.088 + one("palm") * 0.130 + 2 * one("finger") * 0.180) / HAND_KG  # and how far beyond
 
 # black, white and one cyan part, the lintel. Metal is bare where something slides. ALL_BLACK=1 shows the other dress
@@ -195,21 +194,6 @@ def rod(cls, a, b, r, kg=0.0, colour=BLACK, more=""):
     return f'<geom class="{cls}" type="cylinder" fromto="{n(a)} {n(b)}" size="{r}" mass="{kg:.4g}" rgba="{colour}" {more}/>'
 
 
-def port_frame(k):
-    """A port in the hand's frame: where its lip is, and how it is turned. x: out of it, towards the thing."""
-    p = PORTS[k]
-    c, z = cos(p["lean"]), sin(p["lean"])
-    return np.array(p["at"]), np.eye(3) if k == "tip" else np.array([[z, 0, -c], [0, -1, 0], [-c, 0, -z]])
-
-
-def port(name, p):
-    """A soft cup, drawn but touching nothing: it gives way. And the place of its lip."""
-    k = name.rsplit("-", 1)[1]
-    at, F = port_frame(k)
-    return (rod("own-seen", at - .005 * F[:, 0], at, .006, 0, RUBBER) + rod("own-seen", at - .012 * F[:, 0], at - .005 * F[:, 0], .0045, 0, RUBBER)
-            + f'<site name="{name}" pos="{n(at)}" xyaxes="{n(F[:, 0], F[:, 1])}" size=".002" rgba="0 0 0 0"/>')
-
-
 def arm(s):
     """One arm on its lift. The right one is the mirror picture: y turns round, the joints keep their axes."""
     o = SIDES[s]
@@ -223,13 +207,14 @@ def arm(s):
     (p0, p1), (r0, r1), (s0, s1) = rail(-.026, .020), rail(.010, .020), rail(-.022, .075)
     t = 0.020
     rest = one("fore") - .621 - .242  # the forearm without its motors
-    has = s in PORTS["hands"]
-    thick = lambda f, usual: PORTS["thick"] if has and f == "a" else usual
-    extra = PORTS_KG / 3 if has else 0.0  # of the hoses: a third on the finger, the rest along the arm
+    has = s in PORT["hands"]
+    thick = lambda f, usual: PORT["thick"] if has and f == "a" else usual
+    extra = PORT_KG / 3 if has else 0.0  # of cup and hose: a third on the finger, the rest along the arm
     finger = lambda f, w: f'''<body name="{s}-finger-{f}"><joint name="{s}-finger-{f}" type="slide" axis="0 {w} 0" range="0 {OPEN}" armature="0.05" damping="4" frictionloss="1"/>
               {box(f"own-pad-{s}", (.147, min(0, w * thick(f, .012)), -.011), (.172, max(0, w * thick(f, .012)), .011), one("finger") * .5, SOOT)}
-              {box(f"own-pad-{s}", (.172, min(0, w * thick(f, .009)), -.010), (.225, max(0, w * thick(f, .009)), .010), one("finger") * .5 + (extra if f == "a" else 0), RUBBER)}{cups if has and f == "a" else ""}</body>'''
-    cups = "".join(port(f"{s}-port-{k}", PORTS[k]) for k in ("tip", "edge"))
+              {box(f"own-pad-{s}", (.172, min(0, w * thick(f, .009)), -.010), (.225, max(0, w * thick(f, .009)), .010), one("finger") * .5 + (extra if f == "a" else 0), RUBBER)}{cup if has and f == "a" else ""}</body>'''
+    x, y, z = PORT["at"]  # drawn, but it touches nothing: it is soft and gives way
+    cup = rod("own-seen", (x - .005, y, z), (x, y, z), .006, 0, RUBBER) + f'<site name="{s}-port" pos="{n(x, y, z)}" size=".002" rgba="0 0 0 0"/>'
     return f'''<body name="{s}-carriage" pos="{n(SHOULDER["x"], o * SHOULDER["y"], LIFT["low"])}">
       <joint name="{s}-lift" type="slide" axis="0 0 1" range="0 {LIFT["high"] - LIFT["low"]:.4g}" armature="1.5" damping="20" frictionloss="{LIFT["drag"]}"/>
       {box(c, (x0, p0, -RAISE - half), (x0 + .008, p1, -.026), one("carriage") * .22, SOOT)}
