@@ -191,8 +191,15 @@ class Ours(Common):
                 out[k] = abs(need) / D.MOTORS[D.JOINTS[k]["motor"]]["still"]
         return out
 
-    def ways(self, s, p, R):
-        """Every way to have the middle of the grip at p, in the robot's own frame, with the hand turned as R (x: the way it points, y: from jaw to jaw)."""
+    def ways(self, s, p, R, kind=0):
+        """Every way to have the middle of the grip at p, in the robot's own frame, with the hand turned as R (x: the way it points, y: from jaw to jaw).
+        kind 3 and 4 are the suction ports in the tip and in the edge of the shut jaws, as with York's hand: p is where the lip touches, x of R the way out of it."""
+        if kind:
+            if s not in D.PORTS["hands"]:
+                return []
+            at, F = D.port_frame({3: "tip", 4: "edge"}[kind])
+            R = R @ F.T
+            p = np.array(p) - R @ (at - (D.GRIP, 0, 0))
         d = R[:, 0]
         bend = float(np.arcsin(np.clip(d[2], -1, 1)))
         out = []
@@ -204,7 +211,7 @@ class Ours(Common):
             y0 = np.array([-sin(h), cos(h), 0])
             z0 = np.cross(d, y0)
             roll = atan2(R[:, 1] @ z0, R[:, 1] @ y0)
-            for turned in (roll, roll - pi, roll + pi):  # two jaws: half a turn is the same grip
+            for turned in (roll,) if kind else (roll, roll - pi, roll + pi):  # two jaws: half a turn is the same grip
                 if abs(turned) <= D.JOINTS["roll"]["range"][1]:
                     out += D.IK(s, p, h, bend, turned)
         return out
