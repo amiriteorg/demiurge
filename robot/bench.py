@@ -526,11 +526,13 @@ def sizes(kind, half):
 
 def steering(kind, half):
     """Ours only: is the small servo that turns a wheel strong enough? From standing: turn on the spot, stop, go sideways, stop, go ahead, stop. How long the slowest wheel
-    needs until it points within 5 degrees of where it should, and the mean torque (root of the mean square) at the servo over all of it."""
+    needs until it points within 5 degrees of where it should, and the mean torque (root of the mean square) at the servo over all of it. What the turning motor loses to its
+    own speed isn't torque: in the model that is the joint's damping, so it's taken off here."""
     if kind != "ours":
         return {}
     r, S = KINDS[kind](half=half), B.D.STEER
     r.run(1)
+    dofs = [r.m.joint(f"{k}-steer").dofadr[0] for k in r.spots]
     ids, slowest, squares, most, n = [r.act[f"{k}-steer"] for k in r.spots], 0.0, np.zeros(4), 0.0, 0
     for v in ((0, 0, .8), (0, .3, 0), (.3, 0, 0)):
         last, t = 0.0, 0.0
@@ -539,7 +541,7 @@ def steering(kind, half):
             t += r.dt
             off = np.abs(r.d.ctrl[ids] - r.d.qpos[r.steer_q])
             last = t if off.max() > radians(5) and t < 1.5 else last
-            f = np.abs(r.d.actuator_force[ids]) / S["gear"]
+            f = np.abs(r.d.actuator_force[ids] - r.m.dof_damping[dofs] * r.d.qvel[dofs]) / S["gear"]
             squares, most, n = squares + f**2, max(most, float(f.max())), n + 1
         slowest = max(slowest, last)
     mean = float(np.sqrt(squares.max() / n))
