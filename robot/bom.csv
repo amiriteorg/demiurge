@@ -1,0 +1,37 @@
+group,part,used for,quantity,usd each,basis,kind,link
+motors,RobStride EL05,"4 steer the wheels, 2 drive the lifts, 6 in the wrists",12,80.00,read,bought,https://aifitlab.com
+motors,RobStride RS00,wheels,4,125.00,read,bought,https://aifitlab.com
+motors,RobStride RS02,elbows,2,145.00,read,bought,https://aifitlab.com
+motors,RobStride RS06,shoulders,2,210.00,read,bought,https://aifitlab.com
+motors,"Gear motor 25 mm, 1000 turns a minute, 12 V, with encoder",jaws,2,56.95,read,bought,https://www.pololu.com/product/4842
+motors,Small motor driver with CAN,jaws,2,25.00,guess,bought,
+power,"Battery 48 V 20 Ah, LiFePO4, with protection and papers",,1,300.00,guess,bought,https://www.walmart.com/ip/16049524311
+power,Charger,,1,40.00,guess,bought,
+power,RobStride power board,,1,150.00,read,bought,https://aifitlab.com
+power,"Converters to 5, 12 and 24 V",,1,60.00,guess,bought,
+power,"Stop button, contactor, fuses",,1,80.00,guess,bought,
+power,"Cable, plugs, two cable chains",,1,140.00,guess,bought,
+computer,Jetson Orin Nano Super Developer Kit,,1,399.00,read,bought,https://cnx-software.com/2026/07/22/nvidia-increases-the-price-of-jetson-modules-and-devkits-by-up-to-101
+computer,Storage 512 GB,,1,60.00,guess,bought,
+computer,USB to CAN with 4 lines,,1,89.99,read,bought,https://openelab.com
+sensors,Depth camera Orbbec Gemini 335,on the top beam,1,264.00,search,bought,https://store.orbbec.com/products/gemini-335
+sensors,Small USB camera,in each hand,2,40.00,guess,bought,
+sensors,Laser scanner RPLIDAR C1,low in front,1,69.00,read,bought,https://www.dfrobot.com/product-2803.html
+sensors,Tilt and turn sensor (IMU),,1,25.00,guess,bought,
+lift,"Rail HGR15, 1.8 m, with 2 blocks HGH15CA",,2,90.00,guess,bought,https://www.ebay.com/itm/313397883152
+lift,"Spring balancer TECNA 9323, 6 to 8 kg, 2 m",,2,177.00,read,bought,https://wsiweld.com/?p=18861
+lift,"Brake SWB-03, 24 V, 2 N·m, holds without power",,2,32.67,search,bought,https://www.omc-stepperonline.com/dc-electromagnetic-brake-24v-2-0nm-283oz-in-for-nema-23-24-stepper-motor-swb-03
+lift,"Belt 5M, 15 mm wide, 4 m, with two pulleys and clamps",,2,65.00,guess,bought,
+lift,"Aluminium tube 80 x 40 x 3, 1.8 m",columns,2,60.00,guess,cut,https://www.zoro.com/online-metal-supply-1-12-in-x-3-in-x-18-in-wall-x-72-inches-6061-t6-aluminum-rectangle-tube-61rectbh15w3t0125l721/i/G723054035/
+arms,"Aluminium tube 60 x 40 x 2, 1 m",upper arm and forearm,2,54.00,search,cut,https://ie.rs-online.com/web/p/metal-tubes/1368757
+arms,Worm wheel KHK AG1.5-30R1,bends the wrist,2,96.49,read,bought,https://catalog.khkgears.us/viewitems/worm-gears/worm-wheels-ag
+arms,Worm KHK SWG1.5-R1,bends the wrist,2,69.93,read,bought,https://catalog.khkgears.us/viewitems/worm-gears/ground-worms-swg
+arms,Ball bearing 61808,shoulders,4,10.95,search,bought,https://www.zoro.com/tritan-radial-ball-bearing-ps-40mm-61808-2rs-61808-2rs-prx/i/G2098236/
+arms,"Ball bearings 61806 and 61805, small ones for worms and wheel forks",,1,130.00,guess,bought,
+arms,"Screw Tr8 x 2, left and right thread, with 2 nuts",jaws,2,88.88,read,bought,https://vxb.com/products/8mm-lead-screw-200mm-length-bi-directional-with-2
+arms,"Rods 6 mm, sliding bushes, soft pads",jaws,2,25.00,guess,bought,
+base,"Wheel 125 mm, hard rubber, ball bearing",,4,20.00,guess,bought,https://fallshaw.com.au/products/quq125g
+base,"Plates 3 and 4 mm aluminium, cut and partly bent, about 8 kg","base, lift slides, arm ends, wheel forks, top beam",1,450.00,guess,cut,https://sendcutsend.com/materials/5052-aluminum/
+base,"Steel plate 340 x 240 x 7 mm, cut",ballast,1,45.00,guess,cut,
+printed,"PETG, about 4 kg",covers and hand housings,4,22.00,guess,printed,
+small,"Screws, rivets, inserts, glue, grease",,1,120.00,guess,bought,
