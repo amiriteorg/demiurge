@@ -129,6 +129,7 @@ only input, and writes one result folder that says which commit, seed and settin
 
 ## Open points
 
-1. The owner's word on this plan, and on the eight changes that the
-   [research](research/reports/Robot%20actuation%20and%20automation.md#what-this-means-for-demiurge) asks for. None is worked in yet.
+1. The owner's word on this plan, and on the sixteen changes that the research asks for. None is worked in yet. Eight come
+   from the report on [motors and gears](research/reports/Robot%20actuation%20and%20automation.md#what-this-means-for-demiurge), eight
+   from the one on [ways to tackle robotics](research/reports/Ways%20to%20tackle%20robotics.md#eight-proposed-changes-to-the-plan).
 2. Which hardware the owner has. There is a decent amount, but no list yet, and rungs 2 to 4 depend on it.

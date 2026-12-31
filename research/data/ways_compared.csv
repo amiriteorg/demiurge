@@ -1,0 +1,15 @@
+way,change,tester,ok0,n0,ok1,n1,source,note
+Yield while inserting a peg,position control -> impedance control,makers,27,90,87,90,https://arxiv.org/abs/2506.22766,"Table I, nine pegs, ten tries each; hole position known"
+Give a general AI model force tools,GPT-6 Astra without -> with a local force loop,makers,2,60,54,60,https://arxiv.org/abs/2611.21099,six contact tasks
+Grip again when it slips,same gripper without -> with slip sensing,makers,163,310,285,310,https://arxiv.org/abs/2506.18960,31 objects; on sturdy objects simply gripping hard did better
+Practise on the real robot,copying -> copying plus practice (HIL-SERL),makers,597,1210,1210,1210,https://arxiv.org/abs/2410.21845,"13 task rows, same number of episodes; two rival groups got 14% and 5.5 of 30 on their own tasks"
+A person steers instead of a program,GPT-6.2 Astra -> human teleoperation,outside,81,100,252,263,https://arxiv.org/abs/2612.16633,raw counts; task lists differ slightly
+Look ahead across the delay,best rival -> predicts the scene,makers,0,30,19,30,https://arxiv.org/abs/2606.02486,catching a thrown object
+Learned correction on top of physics,physics only -> physics plus correction,makers,585,1000,823,1000,https://arxiv.org/abs/1903.11239,"unseen objects thrown into boxes, last 1000 steps"
+Easier surroundings,usual greenhouse crop -> best-suited crop,makers,,,,,https://doi.org/10.1002/rob.21937,"18% -> 61%, 262 fruits together, split not given"
+General AI model as the driver,best robot-trained model -> GPT-6.2 Astra,outside,135,200,81,100,https://arxiv.org/abs/2612.16633,raw counts; task lists differ slightly
+Go back and retry after an alarm,no rescue -> back to a remembered good state,makers,80,120,96,120,https://arxiv.org/abs/2604.16683,"six two-handed tasks, undisturbed"
+Written plan instead of a copied policy,pi0.5-DROID -> TiPToP planner,outside,27,75,42,75,https://arxiv.org/abs/2603.09971,the 15 real scenes run by the outside team (summed from Table I)
+Refuse shaky grasps before lifting,always lift -> lift only if a touch check agrees,makers,99,200,164,277,https://arxiv.org/abs/2610.10283,refusals counted as failures; 277 = 164 / 59.2%
+Try the likeliest grasp first,hand-written order -> predicted success (Amazon),makers,1068975,1158353,1087216,1160005,https://arxiv.org/abs/2305.10272,"picks in production; failures 89,378 and 72,789"
+Add 45 900 hours of human video,robot data only -> plus human video,makers,40,200,61,200,https://arxiv.org/abs/2611.06817,tasks without any example
