@@ -1,7 +1,8 @@
 # The plan
 
-**Version 2.1, 2026-12-31.** The owner has approved the sixteen changes that the research asked for, and they are worked in. Version 2.1
-adds their requirements for the body: no stairs, but doors, finding its way, and lifting more than 2 kg.
+**Version 2.2, 2026-12-31.** The owner has approved the sixteen changes that the research asked for, and they are worked in. Version 2.1
+added their requirements for the body: no stairs, but doors, finding its way, and lifting more than 2 kg. Version 2.2 borrows a
+[planner that rehearses in a copy of the room](research/research_notes/Household%20robot/25_planning_in_a_scanned_home.md) (*proposed*).
 Numbers marked *proposed* are starting points, not measurements.
 
 ## The goal
@@ -74,6 +75,7 @@ What goes on top of the joints, and what of it is ours:
 |---|---|---|
 | Choose the next step, notice trouble | A rented general AI model | No, replaceable |
 | Find and outline things | Ready-made seeing models | No |
+| Where to stand, which grip, the arm's way there | A planner that tries many ways in a copy of the room (*proposed*) | No. How far the copy is wrong: **yes** |
 | Touch: approach, press, tilt, let go | Written skills, soft fingers, a local force loop | **Yes** |
 | Limits on speed, force and reach | Our own controller, below the model, and the servos' own settings below that | **Yes** |
 | Odds, before moving and after touch | Physics and past tries, scored | **Yes** |
@@ -141,6 +143,8 @@ The plate reads about 2,500 times a second, because a hard hit can be over in 4 
 | At least 10 pieces it has never seen | New shapes | Success, share skipped, seconds of human help |
 | A loose heap, then the basket | Overlapping metal | The same |
 
+- **The planner gets a fair try.** In a [simulated test](research/scanned_home/RESULT.md) a planned grip still worked 88 % of the time with
+  the hand 10 mm off, and 54 % at 20 mm. So the camera has to be right to about 10 mm, and a failed grip is tried again another way.
 - **A skip is a valid answer.** Right, skipped and wrong are counted apart.
 - The odds are committed before each try, and scored against the running average and a person's guess.
 - It begins with help: a lamp, a dark mat, markers, a tray. These are taken away one at a time.
@@ -153,6 +157,9 @@ ten free movements to find out what has changed, then commits its odds. "I can't
 
 **Before a body is bought, one shoulder is tested** on a bench: the motor of the arm we would buy, 3 kg at 60 cm, for an hour, with and
 without a spring. It can start as soon as rung 2 has passed. [How](docs/rung-2.md#the-shoulder-test).
+
+**A body works in a copy of the home before it is bought.** Room sizes and boxes for the furniture are enough to see whether it turns,
+reaches and gets through the doors.
 
 **Then a body that fits a home:** four wheels at the corners, a lift and two arms, about 55 cm wide and 45 to 50 kg heavy. The sums are in the
 [household report](research/reports/Household%20robot.md#what-the-three-requirements-cost). It adds one unknown at a time:
@@ -232,3 +239,5 @@ humanoid. We reopen an item when an outside test shows it beating what we borrow
 3. The rest of the equipment.
 4. The real doors and loads: the pull at each handle, clear widths, thresholds, and the heaviest thing to lift. They decide the weight
    and the arms of the last body, and nothing before it. The numbers stay with the owner.
+5. **May a scan of the home be shown to an AI model?** Sizes without pictures are enough to choose a body. A full copy, with every object in it, needs the
+   pictures. The rule stays "no" until the owner says otherwise.

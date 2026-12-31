@@ -101,6 +101,17 @@ this takes twice what the shoulder motor may do all day, even with a bent arm. A
 A spring that carries the arm and half the load should turn those minutes into a working day. We test that on one motor before anyone
 buys an arm.
 
+### Two robots that an AI designed for a scanned flat
+
+[York Kang's](https://github.com/york1to/mmpga) tidies a whole flat by planning alone, in simulation: 125 things in 5 h 33 min, the bed made, the floor
+vacuumed, no dishes. We ran the code. Its body is close to ours: wheels, a lift, two arms, springs, plain jaws. It weighs 121 kg, because it stands on a
+very narrow base. It is told exactly where everything is, and nobody has built it. [homebody](https://github.com/neomorrison/homebody) is a $1,200 design
+with one arm, also not built.
+
+We take over two things: the planner, and the habit of **trying a body in a copy of the home before buying it**. In
+[our test](../scanned_home/RESULT.md) its grips still worked 88 % of the time with the hand 1 cm off, and half the time at 2 cm (simulated). More in
+[note 25](../research_notes/Household%20robot/25_planning_in_a_scanned_home.md).
+
 ### What to build
 
 | Step | What | Cost |
