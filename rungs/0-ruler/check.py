@@ -1,6 +1,6 @@
 """Rung 0: run both engines at two time steps and hold them against the exact answers.
 
-Usage: python check.py ROUND        (needs `cargo` and the Python package `mujoco`; takes about a minute)
+Usage: python check.py ROUND        (needs `cargo` and the Python package `mujoco`; takes a few minutes)
 """
 import pathlib
 import subprocess
@@ -38,8 +38,8 @@ if __name__ == "__main__":
     case = exact.ROUNDS[n]
     right = exact.answers(case)
     a = ours(n, 0.001), ours(n, 0.0005)
-    m = mujoco_engine.answers(case, 1e-4, 5e-7), mujoco_engine.answers(case, 5e-5, 2.5e-7)
-    missed = judge("Ours, 1 ms and 0.5 ms", right, *a) + judge("MuJoCo, 0.1 ms and 0.05 ms, the ball 0.5 µs and 0.25 µs", right, *m)
+    m = mujoco_engine.answers(case), mujoco_engine.answers(case, 0.5)
+    missed = judge("Ours, 1 ms and 0.5 ms", right, *a) + judge("MuJoCo, 0.1 ms and half (slope 2 µs, ball 0.5 µs, and half)", right, *m)
 
     print("\n### MuJoCo's bounces against what a 1 ms contact should give\n\n| Answer | Should be off by | Is off by |\n|---|---|---|")
     for k, v in exact.soft_bounces(case).items():
@@ -49,5 +49,5 @@ if __name__ == "__main__":
     print(f"- Ours: {a[0]['extra: creep in 10 s, mm']:.3f} mm")
     for label, dt, noslip, shipped in (("as it comes", 0.002, 0, True), ("as it comes, with the no-slip option", 0.002, 10, True), ("our stiff contact", 0.0001, 0, False)):
         print(f"- MuJoCo, {label}: {mujoco_engine.creep(case, dt, noslip, shipped):.3f} mm")
-    print("\n**" + ("Everything passes." if not missed else f"{len(missed)} misses.") + "**")
+    print("\n**" + ("Everything passes." if not missed else f"Misses: {len(missed)}.") + "**")
     sys.exit(bool(missed))

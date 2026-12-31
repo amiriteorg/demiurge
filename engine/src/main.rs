@@ -1,5 +1,5 @@
 //! `demiurge-engine rung0 ROUND STEP` prints the answers of rung 0 as lines of "name<tab>value".
-//! The cases are in rungs/0-ruler/PREDICTION.md and PREDICTION-2.md.
+//! The cases are in rungs/0-ruler/PREDICTION.md, PREDICTION-2.md and so on.
 
 use demiurge_engine::{bounce::Bounce, pendulum::Pendulum, run, slide::Slide};
 
@@ -24,7 +24,7 @@ struct Case {
     drop: (f64, f64),
 }
 
-const ROUNDS: [Case; 2] = [
+const ROUNDS: [Case; 3] = [
     Case {
         rod: (0.05, 0.30),
         ball: (0.2, 0.02, 0.25),
@@ -46,6 +46,17 @@ const ROUNDS: [Case; 2] = [
         slope: (25.0, 0.35, 0.7),
         hold: (15.0, 0.35),
         drop: (0.8, 0.6),
+    },
+    Case {
+        rod: (0.12, 0.35),
+        ball: (0.15, 0.03, 0.30),
+        swings: [30.0, 100.0, 150.0],
+        fast: 100.0,
+        drag: (0.03, 80.0),
+        flat: (1.3, 0.26),
+        slope: (28.0, 0.22, 0.9),
+        hold: (12.0, 0.25),
+        drop: (0.4, 0.75),
     },
 ];
 

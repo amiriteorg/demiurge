@@ -1,6 +1,6 @@
 """Rung 0: the exact answers, from formulas alone. No engine is used here. Standard library only.
 
-Usage: python exact.py ROUND     prints the tables of PREDICTION.md (round 1) or PREDICTION-2.md (round 2).
+Usage: python exact.py ROUND     prints the tables of PREDICTION.md (round 1), PREDICTION-2.md and so on.
 """
 import math
 import sys
@@ -17,6 +17,10 @@ ROUNDS = {
             swings=(45, 120, 160), fast=120, drag=0.06, drag_from=75,
             flat_v=1.6, flat_mu=0.22, slope=25, slope_mu=0.35, slope_l=0.7,
             hold=15, hold_mu=0.35, drop=0.8, bounciness=0.6),
+    3: Case(rod_m=0.12, rod_l=0.35, ball_m=0.15, ball_r=0.03, ball_at=0.30,
+            swings=(30, 100, 150), fast=100, drag=0.03, drag_from=80,
+            flat_v=1.3, flat_mu=0.26, slope=28, slope_mu=0.22, slope_l=0.9,
+            hold=12, hold_mu=0.25, drop=0.4, bounciness=0.75),
 }
 HOLD_T = 10.0                        # s that the block on the slope must stay where it is
 CONTACT = 0.001                      # s that MuJoCo's spring needs for half a swing
