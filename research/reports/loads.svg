@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 380 296" role="img" aria-label="Weights of eight household things against what an SO-101 arm can hold and lift 30 cm out.">
+<style>
+.g{--bg:#ffffff;--ink:#191919;--soft:#666666;--line:#191919;--a:#257de0;--off:#c9c9c9}
+@media (prefers-color-scheme:dark){.g{--bg:#191919;--ink:#efefef;--soft:#9c9c9c;--line:#efefef;--a:#338ced;--off:#555555}}
+.g text{font:12px system-ui,-apple-system,"Segoe UI",sans-serif;fill:var(--soft)}
+.g .i{fill:var(--ink)}
+</style><g class="g">
+<rect width="380" height="296" fill="var(--bg)"/>
+<rect x="12" y="7" width="12" height="12" rx="2" fill="var(--a)"/><text class="i" x="30" y="17">Light enough to lift</text>
+<rect x="170" y="7" width="12" height="12" rx="2" fill="var(--off)"/><text class="i" x="188" y="17">Too heavy</text>
+<text x="159.2" y="44" text-anchor="end">Holds 236 g</text>
+<text x="195.3" y="44">Lifts 424 g briefly</text>
+<path data-tip="Fork: 34 g (Calli and others 2015)" d="M128 60H129.1q4 0 4 4v8q0 4 -4 4H128z" fill="var(--a)"/>
+<path data-tip="T-shirt, dry: 105 g (Calli and others 2015)" d="M128 88H139.7q4 0 4 4v8q0 4 -4 4H128z" fill="var(--a)"/>
+<path data-tip="Ceramic mug: 351 g (Matheus and Dollar 2010)" d="M128 116H176.4q4 0 4 4v8q0 4 -4 4H128z" fill="var(--a)"/>
+<path data-tip="Drinking glass: 402 g (Matheus and Dollar 2010)" d="M128 144H184.0q4 0 4 4v8q0 4 -4 4H128z" fill="var(--a)"/>
+<path data-tip="Bath towel, dry: 750 g (Samsung)" d="M128 172H235.9q4 0 4 4v8q0 4 -4 4H128z" fill="var(--off)"/>
+<path data-tip="Dinner plate: 770 g (IKEA)" d="M128 200H238.9q4 0 4 4v8q0 4 -4 4H128z" fill="var(--off)"/>
+<path data-tip="Frying pan: 1,050 g (IKEA)" d="M128 228H280.7q4 0 4 4v8q0 4 -4 4H128z" fill="var(--off)"/>
+<path data-tip="5-litre pot, empty: 1,300 g (IKEA)" d="M128 256H318.0q4 0 4 4v8q0 4 -4 4H128z" fill="var(--off)"/>
+<line x1="163.2" x2="163.2" y1="34" y2="284" stroke="var(--line)" stroke-width="1" stroke-dasharray="3 3"/>
+<line x1="191.3" x2="191.3" y1="34" y2="284" stroke="var(--line)" stroke-width="1"/>
+<text class="i" x="12" y="72">Fork<title>Fork: 34 g (Calli and others 2015)</title></text><text x="139.1" y="72" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">34 g</text>
+<text class="i" x="12" y="100">T-shirt, dry<title>T-shirt, dry: 105 g (Calli and others 2015)</title></text><text x="149.7" y="100" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">105 g</text>
+<text class="i" x="12" y="128">Ceramic mug<title>Ceramic mug: 351 g (Matheus and Dollar 2010)</title></text><text x="186.4" y="128" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">351 g</text>
+<text class="i" x="12" y="156">Drinking glass<title>Drinking glass: 402 g (Matheus and Dollar 2010)</title></text><text x="194.0" y="156" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">402 g</text>
+<text class="i" x="12" y="184">Bath towel, dry<title>Bath towel, dry: 750 g (Samsung)</title></text><text x="245.9" y="184" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">750 g</text>
+<text class="i" x="12" y="212">Dinner plate<title>Dinner plate: 770 g (IKEA)</title></text><text x="248.9" y="212" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">770 g</text>
+<text class="i" x="12" y="240">Frying pan<title>Frying pan: 1,050 g (IKEA)</title></text><text x="290.7" y="240" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">1,050 g</text>
+<text class="i" x="12" y="268">5-litre pot, empty<title>5-litre pot, empty: 1,300 g (IKEA)</title></text><text x="328.0" y="268" style="paint-order:stroke;stroke:var(--bg);stroke-width:5px">1,300 g</text>
+</g></svg>
