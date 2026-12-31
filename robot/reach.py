@@ -10,10 +10,10 @@ It isn't a planner. It looks for one posture for each thing:
 - All things stay where the scan has them, and drawers and doors stay shut.
 It doesn't check the way of the arm into that posture, or that the thing comes out, or that it is light enough.
 
-    ... reach.py --robot ours --port --out /tmp/port.csv            what if our jaws had a small suction port in their tip, as York's have? Not in the design
+    ... reach.py --robot ours --ports left,right --out /tmp/both.csv     our suction ports in other hands than the design has them in, or "none"
 
-Three answers for each thing:  reach  the hand gets there;  jaws  and the thing fits between the jaws there (cloth always does);  cup  York's suction cup or
-the small ports in his finger tips get there, square to the face.
+Three answers for each thing:  reach  the hand gets there;  jaws  and the thing fits between the jaws there (cloth always does);  cup  York's suction cup, or
+the small ports in his or our finger tips, get there square to the face.
 """
 
 import argparse
@@ -35,7 +35,7 @@ THINGS = HERE.parent / "research" / "scanned_home" / "plain.csv"
 START = (1.4, -0.55, 0.0)  # where York's robot starts
 X, Y = (-3.80, 4.52), (-1.78, 1.34)  # the flat
 CELL, HEADINGS = 0.04, 24
-PORT = 0.018  # with --port: how far beyond the middle of our grip its lip lies, 3 mm past the jaws
+KINDS = dict(york=(1, 2, 5, 3, 4), ours=(3, 4))  # the grips by suction, in the order in which they are tried. 3 and 4 are ports in the finger tips
 
 
 def flat(kind):
@@ -58,7 +58,9 @@ def flat(kind):
     return text.replace("</default>\n<asset>", defaults + "\n</default>\n<asset>" + B.D.ASSETS)
 
 
-def put_in(kind):
+def put_in(kind, ports=None):
+    if ports is not None:
+        B.D.PORTS["hands"] = tuple(ports)
     r = {"ours": B.Ours, "york": B.Yorks}[kind](text=flat(kind))
     m = r.m
     for g in range(m.ngeom):  # the things needn't be checked against each other
@@ -197,12 +199,13 @@ def posture(r, thing, stands, rng, P, R, wide, kind, checks):
     tries = 0
     while done < checks and tries < 12 * checks:
         tries += 1
-        k, (x, y, a), s = rng.integers(len(P)), near[rng.integers(len(near))], B.SIDES[rng.integers(2)]
+        hands = B.D.PORTS["hands"] if kind and r.name == "ours" else B.SIDES
+        k, (x, y, a), s = rng.integers(len(P)), near[rng.integers(len(near))], hands[rng.integers(len(hands))]
         c = np.array([[cos(a), sin(a), 0], [-sin(a), cos(a), 0], [0, 0, 1]])  # from the flat to the robot
         p, H = c @ (P[k] - (x, y, 0)), c @ R[k]
         if np.linalg.norm(p[:2] - r.shoulder[s]) > 1.25:
             continue
-        ways = r.ways(s, p, H, kind) if r.name == "york" else r.ways(s, p - H[:, 0] * (PORT if kind else 0), H)
+        ways = r.ways(s, p, H, kind)
         rng.shuffle(ways)
         for way in ways[:3]:
             shape(r, s, wide[k], kind)
@@ -237,10 +240,10 @@ def shape(r, s, wide, kind):
 
 def work(job):
     global ROBOT, KIND
-    kind, name, how, stands, checks, seed, port = job
+    kind, name, how, stands, checks, seed, ports = job
     if globals().get("KIND") != kind:
         ROBOT = None  # each takes gigabytes: never two at once
-        ROBOT, KIND = put_in(kind), kind
+        ROBOT, KIND = put_in(kind, ports), kind
         look(ROBOT)
     r = ROBOT
     rng = np.random.default_rng([seed, sum(map(ord, name))])
@@ -251,8 +254,8 @@ def work(job):
     found, row["looked_at"] = posture(r, thing, stands, rng, P[fits], R[fits], wide[fits], 0, checks)
     if found:
         row["jaws"] = row["reach"] = True
-    if kind == "york" or port:
-        for k in (1, 2, 5, 3, 4) if kind == "york" else (3,):
+    if kind == "york" or ports:
+        for k in KINDS[kind]:
             Q, S = thing.grips(rng, 1500, radians(12))
             way, n = posture(r, thing, stands, rng, Q, S, np.zeros(len(Q)), k, checks // 4)
             row["looked_at"] += n
@@ -278,18 +281,19 @@ def main():
     a.add_argument("--spare", type=float, default=0.0, help="what stays clear round it while it drives, metres")
     a.add_argument("--seed", type=int, default=1)
     a.add_argument("--only", default="")
-    a.add_argument("--port", action="store_true", help="give our jaws a suction port that the design doesn't have")
+    a.add_argument("--ports", default=",".join(B.D.PORTS["hands"]), help="our hands with suction ports: left, right, left,right or none")
     a.add_argument("--out", default=str(HERE / "reach.csv"))
     a = a.parse_args()
+    ports = tuple(s for s in B.SIDES if s in a.ports.split(","))
     things = [(t["item"], t["how"]) for t in csv.DictReader(open(THINGS)) if not a.only or t["item"] in a.only.split(",")]
     rows = []
     with mp.get_context("spawn").Pool(a.jobs) as pool:
         for kind in a.robot.split(","):
-            r = put_in(kind)
+            r = put_in(kind, ports)
             stands = standing(r, a.spare)
             cells = len({(round(x, 3), round(y, 3)) for x, y, _ in stands})
             print(f"{kind}: can stand on {cells * CELL**2:.2f} m² of the flat ({len(stands)} places and headings)", flush=True)
-            got = pool.map(work, [(kind, n, h, stands, a.checks, a.seed, a.port) for n, h in things], chunksize=1)
+            got = pool.map(work, [(kind, n, h, stands, a.checks, a.seed, ports) for n, h in things], chunksize=1)
             rows += [dict(robot=kind, **g) for g in got]
             count = lambda f: sum(map(f, got))
             print(f"{kind}: of {len(got)}, reach {count(lambda g: g['reach'])}, fits between the jaws {count(lambda g: g['jaws'])}, jaws or cup {count(lambda g: g['jaws'] or g['cup'])}", flush=True)

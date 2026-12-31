@@ -3,7 +3,7 @@
     MMPGA=/path/to/mmpga python robot/bench.py              all tests, both robots, both time steps: writes results.json and prints the table
     ... bench.py --only torque,door --robot ours --half     some of them
 
-What each test does and what passes is in REQUIREMENTS.md and FORECAST.md. Both were committed before the first run.
+What each test does and what passes is in REQUIREMENTS.md, FORECAST.md and, for the second round, FORECAST-2.md. Each was committed before its first run.
 """
 
 import argparse
@@ -89,7 +89,7 @@ def basket(near):
     return solid((a, -.30, 0), (b, .30, .01)) + solid((a, -.30, 0), (a + .01, .30, .27)) + solid((b - .01, -.30, 0), (b, .30, .27)) + solid((a, -.30, 0), (b, -.29, .27)) + solid((a, .29, 0), (b, .30, .27))
 
 
-LEVEL = [turned(h, radians(d), r) for d in (0, 5, -5, -10, 10, 20, 30, 45) for h in np.radians((0, 20, -20, 40, -40)) for r in (0, pi / 2)]
+LEVEL = [turned(h, radians(d), r) for d in (0, 5, -5, -10, 10, -20, -30, 20, 30, 45) for h in np.radians((0, 20, -20, 40, -40)) for r in (0, pi / 2)]
 DOWN = [turned(h, radians(d), r) for d in (90, 80, 70, 60) for h in np.radians((0, 30, -30, 60, -60, 90, -90)) for r in (0, pi / 4, pi / 2, -pi / 4)]
 ANY = LEVEL + [turned(h, radians(d), r) for d in (60, 75, 90) for h in np.radians((0, 30, -30, 60, -60)) for r in (0, pi / 2)]
 
@@ -524,7 +524,29 @@ def sizes(kind, half):
                               kg=float(m.body_subtreemass[r.base]), middle_of_mass_cm=100 * float(c[2]), motors=int(sum("balancer" not in k for k in r.act)))}
 
 
-TESTS = dict(sizes=sizes, places=places, hands=two_hands, torque=torque, pull=pull, door=hinged, braking=braking, threshold=threshold, power=power_cut, pick=pick)
+def steering(kind, half):
+    """Ours only: is the small servo that turns a wheel strong enough? From standing: turn on the spot, stop, go sideways, stop, go ahead, stop. How long the slowest wheel
+    needs until it points within 5 degrees of where it should, and the mean torque (root of the mean square) at the servo over all of it."""
+    if kind != "ours":
+        return {}
+    r, S = KINDS[kind](half=half), B.D.STEER
+    r.run(1)
+    ids, slowest, squares, most, n = [r.act[f"{k}-steer"] for k in r.spots], 0.0, np.zeros(4), 0.0, 0
+    for v in ((0, 0, .8), (0, .3, 0), (.3, 0, 0)):
+        last, t = 0.0, 0.0
+        for i in range(round(2.0 / r.dt)):
+            r.step(v if t < 1.5 else (0, 0, 0))
+            t += r.dt
+            off = np.abs(r.d.ctrl[ids] - r.d.qpos[r.steer_q])
+            last = t if off.max() > radians(5) and t < 1.5 else last
+            f = np.abs(r.d.actuator_force[ids]) / S["gear"]
+            squares, most, n = squares + f**2, max(most, float(f.max())), n + 1
+        slowest = max(slowest, last)
+    mean = float(np.sqrt(squares.max() / n))
+    return {"19 steering from standing": dict(ok=bool(slowest <= 1.0 and mean <= S["rated"]), slowest_wheel_s=slowest, mean_torque_Nm=mean, may_all_day=S["rated"], most_Nm=most, turned_deg=float(np.degrees(r.at()[2])))}
+
+
+TESTS = dict(sizes=sizes, places=places, hands=two_hands, torque=torque, pull=pull, door=hinged, braking=braking, threshold=threshold, power=power_cut, pick=pick, steering=steering)
 
 
 def main():
