@@ -1,6 +1,7 @@
 """The three pictures. The flat is York Kang's (github.com/york1to/mmpga, MIT), loaded from a clone, with our robot in it.
 
     MMPGA=/path/to/mmpga python robot/render.py        writes robot/pictures/*.png
+    ALL_BLACK=1 OUT=/tmp/black ... render.py front     the same robot in its other dress
 """
 
 import csv
@@ -17,13 +18,17 @@ import design as D
 
 HERE = Path(__file__).resolve().parent
 OUT = Path(os.environ.get("OUT", HERE / "pictures"))
-# A room for the first pictures: a plain wall, a plain floor, one soft light from above. MuJoCo's own light has hard shadows, so a picture is the mean of many
-# renders with the light at slightly different places. Lamps without a shadow stand in the slot, because a glowing part doesn't light its neighbours in MuJoCo.
-SLOT = "".join(f'<light type="point" pos="{x} 0 {z}" diffuse=".60 .40 .20" specular="0 0 0" attenuation=".4 0 120" castshadow="false"/>' for x in (-.050, -.100) for z in (1.08, 1.33, 1.58))
-ROOM = f'''<visual><headlight ambient=".44 .44 .445" diffuse=".06 .06 .06" specular="0 0 0"/><global offwidth="3200" offheight="3600"/><quality shadowsize="8192" offsamples="8"/><map shadowclip="4" znear=".02"/></visual>
-  <worldbody><geom type="box" size="6 9 .05" pos="0 0 -.05" rgba=".66 .65 .63 1" contype="0" conaffinity="0"/><geom type="box" size=".05 9 3" pos="-1.05 0 3" rgba=".74 .73 .705 1" contype="0" conaffinity="0"/>
-  <light name="lamp" type="spot" pos="1.6 1.2 3.6" dir="-.45 -.3 -.8" cutoff="75" exponent="1.5" diffuse=".80 .785 .755" specular="0 0 0" castshadow="true"/>'''
-LAMP, AIM, SPREAD = np.array((1.5, 1.5, 3.7)), np.array((-.25, 0, .75)), 0.7  # m: where it hangs, where it points, how large it is
+# The first two pictures: black all round, one soft lamp in front, and the robot's own light. MuJoCo's lights have hard shadows, so a picture is the mean of many
+# renders with the lamp at slightly different places. A glowing part doesn't light its neighbours in MuJoCo, so small lights without a shadow stand in the gap under the lintel.
+K = D.MARK
+GAP = "".join(f'<light type="point" pos="{x} {y} {K["lintel"] - .012:.4f}" diffuse=".10 .30 .34" specular="0 0 0" attenuation="1 0 260" castshadow="false"/>'
+              for x, y in ((-.028, -.13), (-.028, -.045), (-.028, .045), (-.028, .13), (-.122, -.1), (-.122, .1)))
+STAGE = f'''<visual><headlight ambient=".20 .20 .20" diffuse=".08 .08 .08" specular="0 0 0"/><global offwidth="3200" offheight="3600"/><quality shadowsize="8192" offsamples="8"/><map shadowclip="4" znear=".02"/></visual>
+  <worldbody><geom type="box" size="12 12 .05" pos="0 0 -.05" rgba=".035 .035 .038 1" contype="0" conaffinity="0"/>
+  <light name="lamp" type="spot" pos="3 1.2 3.4" dir="-.45 -.3 -.8" cutoff="60" exponent="2" diffuse=".80 .80 .80" specular=".1 .1 .1" castshadow="true"/>
+  <light type="spot" pos="-1.6 -1.9 2.6" dir="1.5 1.9 -1.6" cutoff="50" exponent="1" diffuse=".7 .7 .7" specular=".3 .3 .3" castshadow="false"/>
+  <light type="spot" pos="-1.6 1.9 2.6" dir="1.5 -1.9 -1.6" cutoff="50" exponent="1" diffuse=".7 .7 .7" specular=".3 .3 .3" castshadow="false"/>'''
+LAMP, AIM, SPREAD = np.array((3.4, 1.3, 2.9)), np.array((-.05, 0, .95)), 0.9  # m: where it hangs, where it points, how large it is
 
 
 def picture(r, name, az, el, dist, at, size, fov, soft=0):
@@ -50,21 +55,25 @@ def picture(r, name, az, el, dist, at, size, fov, soft=0):
 
 
 def ours(world=""):
-    return B.Ours(text=D.text(world, floor=False).replace("<worldbody>", ROOM + SLOT, 1))
+    return B.Ours(text=D.text(world, floor=False).replace("<worldbody>", STAGE + GAP, 1))
 
 
-def folded():
+def front():
+    """Straight from the front and from far away, so that the lines stay straight: the mark."""
     r = ours()
-    r.jaw.update(left=.005, right=.005)
+    r.jaw.update(left=.004, right=.004)
     r.pose(D.FOLDED, now=True)
-    picture(r, "folded.png", 204, -4, 4.4, (-.05, 0, .97), (1600, 1700), 29, SOFT)
+    picture(r, "front.png", 180, 0, 14, (0, 0, .97), (1500, 1700), 9.2, SOFT)
 
 
 def alone():
-    r = ours()
-    r.jaw.update(left=.03, right=.04)
-    r.pose(dict(left=D.IK("left", (.60, .45, .88), 0, 0, 0)[1], right=D.IK("right", (.66, -.20, .30), .10, -.75, 0)[0]), now=True)
-    picture(r, "robot.png", 214, -9, 4.4, (.08, -.02, .94), (1600, 1600), 29, SOFT)
+    """The right hand holds a ball of 8 cm in the doorway."""
+    ball = np.array((.34, .10, 1.36))
+    r = ours(f'<geom type="sphere" size=".040" pos="{D.n(ball)}" rgba="0.94 0.94 0.94 1" contype="0" conaffinity="0"/>')
+    r.jaw.update(left=.004, right=.041)
+    r.pose(dict(left=D.FOLDED["left"], right=D.IK("right", ball, .80, 0, 0)[0]), now=True)
+    print("touches", r.touches())
+    picture(r, "robot.png", 194, -5, 9, (.06, 0, .95), (1500, 1700), 14, SOFT)
 
 
 def flat(thing="bed-bottle-tiger"):
@@ -88,12 +97,12 @@ def flat(thing="bed-bottle-tiger"):
 
 if __name__ == "__main__":
     SOFT = int(os.environ.get("SOFT", 64))
-    which = sys.argv[1:] or ["folded", "alone", "flat"]
-    if "folded" in which:
-        folded()
+    which = sys.argv[1:] or ["front", "alone", "flat"]
+    if "front" in which:
+        front()
     if "alone" in which:
         alone()
     if "flat" in which:
-        eye, at = np.array((-1.45, -.33, 1.55)), np.array((-.05, .02, .97))
+        eye, at = np.array((-1.45, -.33, 1.55)), np.array((-.05, .02, 1.12))
         v = at - eye
-        picture(flat(), "flat.png", np.degrees(np.arctan2(v[1], v[0])), np.degrees(np.arctan2(v[2], np.hypot(*v[:2]))), np.linalg.norm(v), at, (1600, 1200), 66)
+        picture(flat(), "flat.png", np.degrees(np.arctan2(v[1], v[0])), np.degrees(np.arctan2(v[2], np.hypot(*v[:2]))), np.linalg.norm(v), at, (1600, 1200), 74)
