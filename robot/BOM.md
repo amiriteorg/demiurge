@@ -2,7 +2,7 @@
 
 31 December 2026. The list is [`bom.csv`](bom.csv), added up by [`bom.py`](bom.py). **Nothing was ordered.** Prices are before shipping, tax and customs.
 
-**About $6,700. The pass mark was $6,000, so the design misses it by about 12 %.**
+**About $6,800. The pass mark was $6,000, so the design misses it by about 13 %.** The covers and the light are $113 of that.
 
 | Group | $ |
 |---|---|
@@ -14,14 +14,15 @@
 | Computer | 549 |
 | Camera, laser scanner, small sensors | 438 |
 | Screws, glue, filament | 208 |
+| Covers, light, paint | 113 |
 
 ## How sure are the prices?
 
 | | $ |
 |---|---|
 | Read on the shop's own page today | 3,986 |
-| Only seen in a search result | 481 |
-| **Our guess** | **2,228** |
+| Only seen in a search result | 534 |
+| **Our guess** | **2,288** |
 
 The biggest guesses are the cut plates ($450, web shops give a price only for an uploaded drawing) and the battery ($300, the cheapest one we saw was $200).
 
@@ -35,7 +36,7 @@ The biggest guesses are the cut plates ($450, web shops give a price only for an
 
 - **Bought:** motors, gears, bearings, rails, balancers, brakes, electronics.
 - **Cut by a web shop from sheet or tube:** 15 kinds of part, see [`cad/`](cad/).
-- **Printed:** 7 kinds. All fit a printer of 256 mm.
+- **Printed:** 9 kinds, 14 of the pieces are the two walls. All fit a printer of 256 mm. The walls alone take about 40 hours of printing (a guess).
 - **Turned or milled:** none planned. **Two doubts:** the bearing seats need a tighter fit than a laser cuts, so they must be glued. And the worm's shaft and wheel must be joined to a motor. If gluing
   isn't good enough, a machine shop has to make a few rings. Then requirement 16 fails.
 

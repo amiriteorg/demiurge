@@ -34,3 +34,8 @@ base,"Plates 3 and 4 mm aluminium, cut and partly bent, about 8 kg","base, lift 
 base,"Steel plate 340 x 240 x 7 mm, cut",ballast,1,45.00,guess,cut,
 printed,"PETG, about 4 kg",covers and hand housings,4,22.00,guess,printed,
 small,"Screws, rivets, inserts, glue, grease",,1,120.00,guess,bought,
+form,"PETG matt, two chalk white and one grey, 1 kg each",walls and vault,3,17.69,search,printed,https://www.3djake.com/bambu-lab/petg-matte-white-2
+form,"LED strip, warm white, 1.5 m, with diffuser and dimmer",the light,1,15.00,guess,bought,
+form,"Matt spray paint, chalk white and black","columns, arm tubes",3,10.00,guess,bought,
+form,"Small screws and inserts for the covers",,1,10.00,guess,bought,
+form,"Buzzer, because a light can be out of sight",,1,5.00,guess,bought,
