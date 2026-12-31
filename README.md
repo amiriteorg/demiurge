@@ -6,14 +6,20 @@ A robot that works in simulation has proved nothing yet. Demiurge predicts what 
 wrong the prediction was, and only then builds the next bigger thing: one slide, one joint, one touch, one arm, and on from
 there.
 
-**Status: a plan and the research behind it. Nothing has been built or measured yet.**
+The work it is for: household chores. Dishes, laundry, sorting and cleaning, in rooms built for people.
+
+**Status: rung 0, the arithmetic, has passed.** Two physics engines, our own and MuJoCo, [agree with the exact
+formulas](rungs/0-ruler/RESULT-3.md). It took three rounds. Nothing has been measured in the real world yet; that starts with rung 1.
 
 - [PLAN.md](PLAN.md): what we do, in which order, and when a step has passed.
 - [Cut the load, then choose gears](research/reports/Robot%20actuation%20and%20automation.md): which motors and gears, automation,
   materials, cost and manufacturing.
 - [Rent the driver, build the touch](research/reports/Ways%20to%20tackle%20robotics.md): fifteen ways to make a robot capable, how
   well each is proven, and where robots really work.
+- [Start with the cutlery, end on wheels](research/reports/Household%20robot.md): which chore comes first, what body it needs, and what
+  to buy.
+- [`engine/`](engine/): our physics engine. [`rungs/`](rungs/): every prediction and what came out.
 
-The sources of both reports are in the [notes](research/research_notes/).
+The sources of the reports are in the [notes](research/research_notes/).
 
 What came before is in the [archive](archive/README.md): Bonk, Bonkbuild and Genos.

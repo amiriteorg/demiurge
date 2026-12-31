@@ -6,6 +6,8 @@
 
 - Every number says **measured** (in the real world) or **simulated**. If it's a guess, say that.
 - Commit the prediction before the measurement. Never edit a prediction afterwards; make a new one.
+- When a robot handles things, seal two forecasts per try: before it moves, and after the first touch.
+- Practise away from the case you'll be judged on. An engine's worst faults show up elsewhere.
 - A prediction is a range. Report how often reality fell inside it, with position, rotation and outcome apart.
 - Never test under the same conditions you practised in, and score the simplest baseline beside the simulator.
 - Before trusting a simulated or fitted value, halve the time step. If the answer moves, the solver is being measured.
@@ -22,4 +24,8 @@ what they say exists today.
 
 ## Commands
 
-None yet. The first code adds them here.
+```sh
+cd engine && cargo test && cargo clippy --all-targets          # our physics engine
+cd rungs/0-ruler && uv run --python 3.13 --with mujoco==4.2.0 python check.py 3   # rung 0, about two minutes
+python3 research/plot_loads.py                                 # charts of the reports, standard library only
+```

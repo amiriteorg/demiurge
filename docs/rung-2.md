@@ -1,6 +1,7 @@
 # Rung 2: what to measure on one joint
 
-**Draft.** This page comes before the drawing, because it decides the motor. Nothing here has been measured or bought.
+**Draft, with the approved changes worked in.** This page comes before the drawing, because it decides the motor. Nothing here has
+been measured or bought.
 
 ## The question
 
@@ -24,6 +25,18 @@ wrong, and we measure it.
 
 A motor without gears would show force more cleanly. It costs about twice as much, is weak, and the SO-101 doesn't use one.
 
+**Then a second kind of joint.** A 345:1 servo says little about the joints a stronger robot needs. So the same rig later takes a
+RobStride EL05 with 9:1 gears ([$80](https://www.seeedstudio.com/Robostride-05-Edulite-Actuator-p-6667.html), rated 1.8 N·m). An
+[independent test](https://github.com/orribbie/ActuBench) of one exists with its raw data, up to 0.44 N·m, so we can check our rig
+against it. A 36:1 unit such as the [AK45-36, $185.90](https://www.cubemars.com/product/ak45-36-v3-0-kv80-robotic-actuator.html), comes
+when a stronger arm is in sight.
+
+## The rehearsal, with the arm that exists
+
+The wrist-roll joint of the SO-101 can swing a weight before any rig is bought: forearm clamped level, a printed 25 cm bar bolted to
+the gripper, at most 0.5 N·m. It shows whether our logging, fitting and scoring work. It can't pass this rung, because the arm's
+printed parts bend and its torque readings aren't calibrated. Burning out that servo costs the arm, so a spare is there first.
+
 ## What, how far, how well
 
 | Quantity | Range | Wanted accuracy | How |
@@ -33,7 +46,7 @@ A motor without gears would show force more cleanly. It costs about twice as muc
 | Supply voltage and power | 9 to 12.6 V, 0 to 3 A | 2 % | A separate meter in the supply line |
 | Motor torque | 0 to 1 N·m | 5 % | The servo's own current and duty readings, calibrated against known weights. See below |
 | Play in the gears | 0 to 1° | 0.1° | A dial gauge at 25 cm, where 0.1° is 0.44 mm; the servo's sensor is too coarse. Push lightly both ways with the motor holding, and check that it doesn't push back |
-| Delay from command to motion | 0 to 50 ms | 2 ms | Time stamps on the bus |
+| Delay from command to motion | 0 to 50 ms | 2 ms | A phone film at 240 frames a second that shows a lamp and the link, over 20 repeats. The USB adapter can hold data back 16 ms, so its time stamps don't count |
 | Friction, at rest and moving | | 10 % | Lift and lower the same weight slowly, and compare the calibrated torque |
 | Temperature | 20 to 60 °C | 2 °C | The servo's own sensor; stop above that |
 
@@ -46,15 +59,31 @@ that reading follows. If it follows nothing useful, a sensor has to go into the 
 
 ## The runs
 
-1. Hold five known weights, to calibrate the servo's readings.
+0. **Commit the published model first.** [BAM](https://github.com/Rhoban/bam) gives fitted numbers for this servo. Its prediction is the
+   one to beat.
+1. Hold five known weights, to calibrate the servo's readings. Come to each from above and from below: the gap between the two is
+   friction. Below about 0.2 N·m the gears may hold the weight alone.
 2. Fit with two weights: slow lifts, steps, and swings at three speeds.
-3. Commit the prediction for a third weight, heavier than both, and 20 new motions.
-4. Measure those 20. The gate is in [the plan](../PLAN.md#the-ladder).
+3. Commit the prediction for a third weight, heavier than both, and 20 new motions. Commit another for a weight **between** the two.
+   With both we can tell a bad model from one that was stretched too far.
+4. Measure those 20. The gate is in [the plan](../PLAN.md#the-ladder). Free drops, if there are any, are scored apart.
+5. **Repeat hot**, after an hour of work. In one published fit a warm joint was off by 2.6° where the cold one was off by 0.6°.
+6. **With a spring or counterweight** that takes half the load, hold the same weight again. A quarter of the heat should remain. The
+   spring can be taken off.
+7. **The late joint.** The joint follows a moving target while its information is held back on purpose, by up to half a second. If
+   simply moving slower does as well, we drop prediction there. If our model can't look 250 ms ahead, this rung has failed.
+
+Beside every range stand the average, a formula and the nearest earlier motion.
 
 ## Safety
 
-Hard end stops, a current limit, a switch that cuts the power, and a guard round the swinging weight. The owner approves
-what is bought, builds it, and is there when it runs.
+- Hard end stops, a current limit, a switch that cuts the power, and a guard round the swinging weight.
+- **A watchdog:** no command for a tenth of a second (*proposed*), and the joint stops and holds.
+- **A fault stays a fault** until a person clears it.
+- **A resting place for the weight**, because it drops when the power goes.
+- Limits on torque, position and temperature are set in the servo itself, so that they survive a crash of our program.
+
+The owner approves what is bought, builds it, and is there when it runs.
 
 ## What comes out
 
@@ -65,4 +94,5 @@ what is bought, builds it, and is there when it runs.
 ## Cost
 
 Bonkbuild guesses $50 to $110 for the whole rig with one servo. Only the servo, its USB board ($5.00) and the meter ($6.90)
-have real prices. The second servo adds $19.90. What the owner already has comes off. A dial gauge isn't in the guess.
+have real prices. The second servo adds $19.90. What the owner already has comes off. A dial gauge isn't in the guess. The second kind of joint adds $80, plus a power supply and an adapter that we haven't
+priced.

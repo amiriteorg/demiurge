@@ -1,6 +1,7 @@
 # The plan
 
-**Draft of 2026-12-31, waiting for the owner.** Numbers marked *proposed* are starting points, not measurements.
+**Version 2, 2026-12-31.** The owner has approved the sixteen changes that the research asked for, and they are worked in.
+Numbers marked *proposed* are starting points, not measurements.
 
 ## The goal
 
@@ -9,6 +10,10 @@ Robotics counts as solved when a machine can be told a task in words, in a place
 1. does it in the real world,
 2. without having been tuned for that task, that place or that body,
 3. says beforehand how likely it is to succeed, and is right about that.
+
+**The work it is for: household chores.** Dishes, laundry, sorting and cleaning, in rooms built for people. So the robot in the end
+has to fit where a person fits. The first chore is sorting clean cutlery, for reasons in the
+[household report](research/reports/Household%20robot.md).
 
 Nobody can promise this. What the plan promises is that each step tests one real unknown, costs little, and tells us
 whether to go on.
@@ -53,36 +58,100 @@ a real cube: 20 % of them fell inside a range that should have held 90 %.
 Predict, act, measure, correct. **The prediction is committed before the measurement**, so the history shows that nobody
 adjusted it afterwards.
 
+**When a robot handles things, each try gets two sealed forecasts:** one before it moves, and one after the first touch but before
+anything that can't be undone. Both are published.
+
+**A range must also be useful.** At rungs 1 to 3 its width is reported beside three simple rivals: the average of earlier trials, a
+formula, and the nearest earlier trial. A range that holds but is no narrower is recorded as "true but empty".
+
+## The layers
+
+What goes on top of the joints, and what of it is ours:
+
+| Layer | Who does it | Ours? |
+|---|---|---|
+| Choose the next step, notice trouble | A rented general AI model | No, replaceable |
+| Find and outline things | Ready-made seeing models | No |
+| Touch: approach, press, tilt, let go | Written skills, soft fingers, a local force loop | **Yes** |
+| Limits on speed, force and reach | Our own controller, below the model, and the servos' own settings below that | **Yes** |
+| Odds, before moving and after touch | Physics and past tries, scored | **Yes** |
+| Verdict | A switch, a scale or a camera rule | **Yes** |
+
+- A model is replaced about every year, so every result names its version and the date.
+- Its pictures go to a supplier, so it only ever sees a bare test table.
+- Its own word never counts as a result.
+- It never commands the arm directly. One program of ours owns the wire, and a person can cut the power.
+
 ## The ladder
 
 Each rung is the smallest real thing with one new unknown. No physical rung starts before the one below has passed.
-Preparing the next one in simulation is fine.
+Preparing the next one is fine: simulation, printing, and a person steering the arm.
 
 | | The thing | The new unknown | Passes when (*proposed*) |
 |---|---|---|---|
-| 0 | **The ruler.** A pendulum, a sliding block and a bounce, computed only | Is our own arithmetic right? | Two independent engines agree with the exact formulas within 1 %, and halving the time step moves no answer by more than 0.1 % |
-| 1 | **One slide.** An object slides off a small ramp and across a table, filmed from above beside a tape measure | Friction | See below |
-| 2 | **One joint.** A geared servo with its own position sensor, a link, a known weight | The motor: torque, drag, delay, play | In 20 new motions with a weight it hasn't seen, the measured angle stays inside the predicted 90 % range in at least 16, and that range is no wider than ±2°. [What to measure](docs/rung-2.md) |
-| 3 | **One touch.** The same joint taps and presses on a plate that measures force | Making and breaking contact | Peak and holding force fall inside the predicted range in 16 of 20 |
-| 4 | **One arm.** A small bought arm picks up a known object in a real room | Grasping and seeing | Real success over 50 tries is within 10 points of what the simulation said |
-| 5 | **Many tasks.** Unseen objects and places, told in words | Generalising | Set when rung 4 has passed |
-| 6 | **Another body.** The same system on a machine it has never controlled. Legs come back here | What transfers | Set when rung 5 has passed |
+| 0 | **The ruler.** A pendulum, a sliding block and a bounce, computed only | Is our own arithmetic right? | Two independent engines agree with the exact formulas within 1 %, and halving the time step moves no answer by more than 0.1 %. **Passed on 31 December 2026, [third round](rungs/0-ruler/RESULT-3.md)** |
+| 1 | **One slide.** An object slides off a small ramp and across a table, filmed from above beside a tape measure. Then a tray that tilts by itself, hundreds of times | Friction | [See below](#rung-1-in-detail) |
+| 2 | **One joint.** A geared servo with its own position sensor, a link, a known weight. Then a second kind of joint | The motor: torque, drag, delay, play, heat | In 20 new motions with a weight it hasn't seen, the measured angle stays inside the predicted 90 % range in at least 16, and that range is no wider than ±2°. [What to measure](docs/rung-2.md) |
+| 3 | **One touch.** The same joint goes down until it feels something, taps, and presses on a plate that measures force | Making and breaking contact | Peak and holding force fall inside the predicted range in 16 of 20 |
+| 4 | **One arm.** An SO-101 sorts cutlery into a tray and may skip a piece | Grasping and seeing | Real success over 50 tries is within 10 points of what the simulation said. [See below](#rung-4-in-detail) |
+| 5 | **Many tasks.** Two arms on a table: towels, socks, mixed small things. Unseen objects and places, told in words | Generalising | Set when rung 4 has passed |
+| 6 | **Another body.** The same system on a machine it has never controlled: first the arm with a locked joint, then a body on wheels with a lift | What transfers | Set when rung 5 has passed |
 
 Position, rotation and outcome are always reported separately. Bonk fitted them together once, and position got worse than
 with the published values.
 
 ### Rung 1, in detail
 
-1. Practise with 10 slides from one height. They give the friction and how much the distance scatters.
+**First by hand, with a ramp:**
+
+1. Practise with 10 slides from one height. They give the friction and how much the distance scatters. Note their order, because
+   surfaces wear.
 2. Set the width of the range from that scatter, and commit a prediction for **another** height, about double.
-3. Then make 20 slides from there. It passes if the 90 % range holds at least 16.
+3. Then make 20 slides from there, spread over two days. It passes if the 90 % range holds at least 16.
 
 **The height has to change.** From the same height, the average of the practice slides predicts the next ones without any
 physics. That average and the formula v²/2μg are scored beside the simulator. A block that only slides is the easy half,
 and the formula should do as well there. Then comes an object that turns or tips, where the simulator has to do better.
 
-Bonk's agent worked out what 16 of 20 is worth: a range that truly holds 90 % passes 96 % of the time, and one that holds
-only 70 % still passes 24 %. So one pass is good evidence, not proof.
+**Then by itself, with a rocker.** A tray on one servo tilts, the block slides across, and the tray tilts back: each tilt is a trial
+and also the reset. First a person plants 20 faults, such as a missing block or a nudged camera. If the rig misses more than one,
+nothing it says counts. Once it is trusted, the test is **200 trials with at least 170 inside the range**. The agent that proposes,
+the rig that moves and the script that scores can't change each other's files.
+
+Bonk's agent worked out what 16 of 20 is worth: a range that truly holds 90 % passes 96 % of the time, and one that holds only
+70 % still passes 24 %. So one pass is good evidence, not proof. The bar of 170 in 200 is much sharper: a range that truly holds
+80 % passes it 4 % of the time.
+
+### Rung 3, in detail
+
+The first written skill: **go down until you feel something, then stop, without asking a camera.** It runs with a stiff tip, with a
+rubber pad and with a fast reflex. If the pad does as well as the reflex, we take the pad. Both kinds of joint from rung 2 try it, and
+we note the smallest force each one feels through its own motor.
+
+The plate reads about 2,500 times a second, because a hard hit can be over in 4 ms. The common cheap sensor board reads 80 times.
+
+### Rung 4, in detail
+
+| Stage | What is new | Judged by |
+|---|---|---|
+| A person steers the arm | Nothing. If they can't sort 18 of 20 pieces, the hand is the problem | Camera and scale |
+| Pieces lie flat and apart, known set | The robot decides | The pass mark: 50 tries over several days |
+| At least 10 pieces it has never seen | New shapes | Success, share skipped, seconds of human help |
+| A loose heap, then the basket | Overlapping metal | The same |
+
+- **A skip is a valid answer.** Right, skipped and wrong are counted apart.
+- The odds are committed before each try, and scored against the running average and a person's guess.
+- It begins with help: a lamp, a dark mat, markers, a tray. These are taken away one at a time.
+- Sharp knives stay out.
+
+### Rung 6, in detail
+
+**It starts with a locked joint on the rung 4 arm**, which costs nothing. Three joints in turn, 20 tries each. The robot gets at most
+ten free movements to find out what has changed, then commits its odds. "I can't do this any more" is a valid answer.
+
+**Then a body that fits a home:** wheels, a lift and two arms, at most 55 cm wide. A walking body adds only stairs, and today it
+costs load, running time and a safe way to fail. We reopen that when an outside test shows one doing chores for weeks in
+ordinary homes, or when the home needs stairs climbed.
 
 **When a rung fails** we write down which principle or model was wrong, change that, and predict again with new trials.
 If three rounds don't narrow the gap, we stop and rethink the approach, not the threshold.
@@ -106,6 +175,11 @@ tools still run, so Bonkbuild can draw a rig and Bonk can give a second opinion 
 - **Scans and films of the owner's home stay on the owner's machines.** They go into no repository and onto no server. A
   measurement is numbers only.
 
+## Equipment
+
+At hand: an SO-101 arm with its leader arm, and Bambu Lab A1 and P1S printers. There is more, but no list yet. What to buy next, with
+prices, is in the [household report](research/reports/Household%20robot.md#what-to-buy-now). The owner places every order.
+
 ## Compute
 
 **Computing isn't what holds this up until about rung 4.** Genos had 18 joints and trained in 20 to 43 minutes on 8 to 12
@@ -124,12 +198,23 @@ only input, and writes one result folder that says which commit, seed and settin
 ## Tools
 
 - **Two physics engines.** We write a small one of our own that a person can read in an afternoon, and use MuJoCo as the
-  second opinion. Bonk's fitted values hid faults in its solver, and one engine alone can't show that.
+  second opinion. Bonk's fitted values hid faults in its solver, and one engine alone can't show that. Rung 0 settled
+  [what each is good for](rungs/0-ruler/RESULT-3.md#what-the-three-rounds-taught-us).
+- **A third engine for contact** before rung 3, probably Drake. On tossed cubes MuJoCo was [off by 25 % of the cube's
+  width, and Drake by 13.5 %](https://arxiv.org/abs/2110.00541) (2021 and 2022 versions).
+- **Public recordings as rehearsal.** Before rung 1 is measured, the engines try to predict recorded slides, bounces and tossed cubes.
+  The answers already exist, so this can't pass a rung.
 - **Rust** for the engine and for control, Python where the learning tools need it.
+
+## What we don't do
+
+Collect training data as the main road, build a hand, train a large model, run swarms, build our own motors, or buy a walking
+humanoid. We reopen an item when an outside test shows it beating what we borrow, on tasks it hasn't seen.
 
 ## Open points
 
-1. The owner's word on this plan, and on the sixteen changes that the research asks for. None is worked in yet. Eight come
-   from the report on [motors and gears](research/reports/Robot%20actuation%20and%20automation.md#what-this-means-for-demiurge), eight
-   from the one on [ways to tackle robotics](research/reports/Ways%20to%20tackle%20robotics.md#eight-proposed-changes-to-the-plan).
-2. Which hardware the owner has. There is a decent amount, but no list yet, and rungs 2 to 4 depend on it.
+1. **Does a "true but empty" range pass?** We propose: no, except for the plain slide at rung 1, where the formula may do as well. The
+   owner decides before rung 1 is measured.
+2. The version of the arm's servos, 7.4 V or 12 V. It decides the servos of rung 2 and what the arm can lift.
+3. The rest of the equipment.
+4. Whether the home needs stairs climbed. It decides the last body, and nothing before it.
