@@ -72,7 +72,8 @@ Worth having: a body, a door or a shelf can be tried before money is spent. Two 
 | Sizes only | Walls, doors, windows and 16 kinds of furniture as boxes. [Apple's RoomPlan](https://machinelearning.apple.com/research/roomplan) works this out on the phone. It needs one with a LiDAR scanner | Numbers, if an AI model builds the copy |
 | Full scan | Every object with its picture, as in York's flat | Pictures of the home, if an AI model builds the copy |
 
-Our rule says that scans stay on the owner's machines. **Sizes only is enough to choose a body.** The full scan needs the owner's word.
+**Sizes only is enough to choose a body.** The owner chose the full scan on 31 December 2026: Claude may see it, other AI services may not, and it stays on the
+owner's machines.
 
 ## What would change this
 

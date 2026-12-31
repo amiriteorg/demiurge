@@ -1,8 +1,9 @@
 # The plan
 
-**Version 2.2, 2026-12-31.** The owner has approved the sixteen changes that the research asked for, and they are worked in. Version 2.1
+**Version 2.3, 2026-12-31.** The owner has approved the sixteen changes that the research asked for, and they are worked in. Version 2.1
 added their requirements for the body: no stairs, but doors, finding its way, and lifting more than 2 kg. Version 2.2 borrows a
 [planner that rehearses in a copy of the room](research/research_notes/Household%20robot/25_planning_in_a_scanned_home.md) (*proposed*).
+Version 2.3 adds [a body on paper](robot/README.md) (*proposed*) and [our own way to scan a home](scan/README.md).
 Numbers marked *proposed* are starting points, not measurements.
 
 ## The goal
@@ -158,11 +159,14 @@ ten free movements to find out what has changed, then commits its odds. "I can't
 **Before a body is bought, one shoulder is tested** on a bench: the motor of the arm we would buy, 3 kg at 60 cm, for an hour, with and
 without a spring. It can start as soon as rung 2 has passed. [How](docs/rung-2.md#the-shoulder-test).
 
-**A body works in a copy of the home before it is bought.** Room sizes and boxes for the furniture are enough to see whether it turns,
-reaches and gets through the doors.
+**A body works in a copy of the home before it is bought.** [Our scan](scan/README.md) is good enough for that: in public rooms that it had never
+seen, distances were off by less than 6 mm in half of all cases. One in ten was off by more than 27 mm, so [it failed two of its three marks](scan/RESULT.md),
+and every size that matters is checked with a tape. To grasp by, it isn't good enough: there the robot looks again with its own camera.
 
-**Then a body that fits a home:** four wheels at the corners, a lift and two arms, about 55 cm wide and 45 to 50 kg heavy. The sums are in the
-[household report](research/reports/Household%20robot.md#what-the-three-requirements-cost). It adds one unknown at a time:
+**Then a body that fits a home.** [Our design](robot/README.md) (*proposed*, only simulated) is 53 cm wide and weighs 55 kg: a small base that
+drives in any direction, and two flat arms, each on its own lift. It fails two of its own marks. It costs about $6,230 instead of $6,000,
+and it reaches 107 things in a scanned flat instead of 110. **Its weakest assumption is tested first and alone:** the worm gear in the
+wrist, for [about $360](robot/README.md#what-to-test-first). The body adds one unknown at a time:
 
 | Step | What is new | Ours or borrowed |
 |---|---|---|
@@ -193,7 +197,7 @@ tools still run, so Bonkbuild can draw a rig and Bonk can give a second opinion 
 - It is public, on GitHub.
 - A second one for data comes when real recordings outgrow Git, not before.
 - **Scans and films of the owner's home stay on the owner's machines.** They go into no repository and onto no server. A
-  measurement is numbers only.
+  measurement is numbers only. Claude may see full scans, pictures included; no other AI service may (the owner, 31 December 2026).
 
 ## Equipment
 
@@ -239,5 +243,4 @@ humanoid. We reopen an item when an outside test shows it beating what we borrow
 3. The rest of the equipment.
 4. The real doors and loads: the pull at each handle, clear widths, thresholds, and the heaviest thing to lift. They decide the weight
    and the arms of the last body, and nothing before it. The numbers stay with the owner.
-5. **May a scan of the home be shown to an AI model?** Sizes without pictures are enough to choose a body. A full copy, with every object in it, needs the
-   pictures. The rule stays "no" until the owner says otherwise.
+5. A fresh scan of the rooms the robot will work in. The owner allows a full one, and only for Claude. [`scan/`](scan/) says how to make it.

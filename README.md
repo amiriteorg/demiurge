@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/Horizontal-Reverse.svg">
+  <img src="brand/Horizontal-Accent.svg" alt="Demiurge" width="320">
+</picture>
+
 # Demiurge
 
 Robotics from first principles, from the digital to the physical.
@@ -20,6 +25,8 @@ formulas](rungs/0-ruler/RESULT-3.md). It took three rounds. Nothing has been mea
   well each is proven, and where robots really work.
 - [Start with the cutlery, end on wheels](research/reports/Household%20robot.md): which chore comes first, what body it needs, and what
   to buy.
+- [`robot/`](robot/): the body we would build, with the tests it passed and failed in simulation.
+- [`scan/`](scan/): makes a measured copy of a home from a phone recording, checked against a laser.
 - [`engine/`](engine/): our physics engine. [`rungs/`](rungs/): every prediction and what came out.
 
 The sources of the reports are in the [notes](research/research_notes/).
