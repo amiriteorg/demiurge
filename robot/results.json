@@ -4,9 +4,9 @@
    "wide_cm": 52.0,
    "long_cm": 52.0,
    "high_cm": 184.0,
-   "circle_cm": 70.7248188403477,
-   "kg": 59.09119999999997,
-   "middle_of_mass_cm": 47.65193053982217,
+   "circle_cm": 70.22539674441617,
+   "kg": 59.55119999999998,
+   "middle_of_mass_cm": 44.61201718713879,
    "motors": 24
   },
   "4a floor, 10 cm": {
@@ -239,29 +239,29 @@
     "elbow": 0.0,
     "yaw": 0.0,
     "bend": 0.0,
-    "bend, moving": 0.3714038750000001,
-    "roll": 8.074349270001138e-16
+    "bend, moving": 0.37140387500000005,
+    "roll": 0.0
    },
    "still": {
     "lift": 88.482276,
     "shoulder": 0.0,
     "elbow": 0.0,
     "yaw": 0.0,
-    "bend": 7.2200913300000025,
-    "roll": -8.881784197001252e-16
+    "bend": 7.220091330000001,
+    "roll": 0.0
    },
    "lift": 0.77
   },
   "5 held 5 s": {
    "gives": {
-    "lift": 14.523528566922323,
-    "shoulder": 0.004767481886688074,
-    "elbow": -0.003143529935641709,
-    "yaw": 0.0005247127285770148,
-    "bend": 7.210571186289913,
-    "roll": 3.2265793143269754e-05
+    "lift": 14.527412604453275,
+    "shoulder": 0.004638971866938846,
+    "elbow": -0.003137735615382553,
+    "yaw": 0.0004959516176086254,
+    "bend": 7.210927030890046,
+    "roll": 2.9466704089059373e-05
    },
-   "sank_mm": 0.036515450574925445
+   "sank_mm": 0.03699725245709384
   },
   "6 10 kg, two hands": {
    "share": 0.614712444,
@@ -271,71 +271,71 @@
     "elbow": 0.0,
     "yaw": 0.0,
     "bend": 0.0,
-    "bend, moving": 0.2940568040956304,
+    "bend, moving": 0.2940568040956308,
     "roll": 0.0
    },
    "hand_down": 60
   },
   "8 pull at 1 m": {
    "ok": true,
-   "two_wheels_lift_at_N": 111.98400000000001,
-   "falls_at_N": 122.56,
+   "two_wheels_lift_at_N": 114.384,
+   "falls_at_N": 125.168,
    "hand_gave_way_5_cm_at_N": 81.456,
-   "base_skids_round_at_N": 103.47200000000001,
-   "hand_gave_way_mm_at_60N": 27.99282041865221,
-   "base_slid_mm_at_60N": 16.963002872914476
+   "base_skids_round_at_N": 105.136,
+   "hand_gave_way_mm_at_60N": 27.990859308012304,
+   "base_slid_mm_at_60N": 16.960031749931783
   },
   "8 hinged door": {
    "ok": true,
-   "opened_deg": 32.00188302553269,
-   "hand_off_handle_mm": 14.935044248314563,
-   "leans_deg": 0.09467070700456709,
+   "opened_deg": 32.15872161333502,
+   "hand_off_handle_mm": 8.60575271341398,
+   "leans_deg": 0.1586106882271147,
    "lightest_wheel_N": 0.0
   },
   "9 braking with 2 x 3 kg": {
    "ok": true,
-   "lightest_wheel_N": 40.03305199289198,
-   "while_speeding_up_N": 87.50250660852718,
-   "leans_deg": 0.0036411492195932496
+   "lightest_wheel_N": 40.7571166849995,
+   "while_speeding_up_N": 90.5056386665047,
+   "leans_deg": 0.0036550010912728063
   },
   "10 threshold 13 mm": {
    "ok": true,
-   "went_m": 1.341472408447496,
-   "leans_deg": 3.1966141293781134,
-   "wheel_torque_Nm": 13.453874357946866,
+   "went_m": 1.341478833627163,
+   "leans_deg": 3.052835212222513,
+   "wheel_torque_Nm": 12.508662393544743,
    "motor_peak": 14.0
   },
   "11 power cut": {
    "ok": true,
-   "fastest_m_s": 0.015483376249014746,
+   "fastest_m_s": 0.01548333611924857,
    "part": "right-carriage",
-   "fastest_part_of_the_robot_m_s": 0.015483376249014746,
-   "sinks_m": 0.0005743375378572946,
+   "fastest_part_of_the_robot_m_s": 0.01548333611924857,
+   "sinks_m": 0.0005739995539439935,
    "still_held": true
   },
   "17 can from the floor": {
    "ok": true,
-   "rose_mm": 98.97607807278122,
+   "rose_mm": 98.9758154336185,
    "asked_mm": 100.0,
-   "off_grip_mm": 25.42597657075341,
+   "off_grip_mm": 25.425828352316447,
    "arm": "right",
-   "leans_deg": 0.0010490856370767804
+   "leans_deg": 0.0010065064333890572
   },
   "17 can from the worktop": {
    "ok": true,
-   "rose_mm": 98.90025645933986,
+   "rose_mm": 98.89748195901792,
    "asked_mm": 100.0,
-   "off_grip_mm": 10.131109443520144,
+   "off_grip_mm": 10.13191340409631,
    "arm": "right",
-   "leans_deg": 0.0011050403880303202
+   "leans_deg": 0.0010391624838430207
   },
   "17 can from the shelf": {
    "ok": true,
-   "rose_mm": 29.192566030151966,
+   "rose_mm": 29.193565282409573,
    "asked_mm": 30.0,
-   "off_grip_mm": 9.824773126793716,
+   "off_grip_mm": 9.822165023479842,
    "arm": "right",
-   "leans_deg": 0.001232987786944638
+   "leans_deg": 0.0011713397938906346
   }
  },
  "ours, 1 ms": {
@@ -343,9 +343,9 @@
    "wide_cm": 52.0,
    "long_cm": 52.0,
    "high_cm": 184.0,
-   "circle_cm": 70.7248188403477,
-   "kg": 59.09119999999997,
-   "middle_of_mass_cm": 47.65193053982217,
+   "circle_cm": 70.22539674441617,
+   "kg": 59.55119999999998,
+   "middle_of_mass_cm": 44.61201718713879,
    "motors": 24
   },
   "4a floor, 10 cm": {
@@ -578,29 +578,29 @@
     "elbow": 0.0,
     "yaw": 0.0,
     "bend": 0.0,
-    "bend, moving": 0.3714038750000001,
-    "roll": 8.074349270001138e-16
+    "bend, moving": 0.37140387500000005,
+    "roll": 0.0
    },
    "still": {
     "lift": 88.482276,
     "shoulder": 0.0,
     "elbow": 0.0,
     "yaw": 0.0,
-    "bend": 7.2200913300000025,
-    "roll": -8.881784197001252e-16
+    "bend": 7.220091330000001,
+    "roll": 0.0
    },
    "lift": 0.77
   },
   "5 held 5 s": {
    "gives": {
-    "lift": 14.523419145301887,
-    "shoulder": 0.004769584070459132,
-    "elbow": -0.0031438722426173626,
-    "yaw": 0.0005243739800278036,
-    "bend": 7.2105725418600475,
-    "roll": 3.231223971773588e-05
+    "lift": 14.527303957578624,
+    "shoulder": 0.0046408059312170735,
+    "elbow": -0.0031379765794099512,
+    "yaw": 0.0004956153572095445,
+    "bend": 7.210928587381968,
+    "roll": 2.9510099328225607e-05
    },
-   "sank_mm": 0.036511415116846635
+   "sank_mm": 0.03699329253592509
   },
   "6 10 kg, two hands": {
    "share": 0.614712444,
@@ -610,71 +610,71 @@
     "elbow": 0.0,
     "yaw": 0.0,
     "bend": 0.0,
-    "bend, moving": 0.2940568040956304,
+    "bend, moving": 0.2940568040956308,
     "roll": 0.0
    },
    "hand_down": 60
   },
   "8 pull at 1 m": {
    "ok": true,
-   "two_wheels_lift_at_N": 113.592,
-   "falls_at_N": 122.57600000000001,
+   "two_wheels_lift_at_N": 115.992,
+   "falls_at_N": 125.328,
    "hand_gave_way_5_cm_at_N": 81.464,
-   "base_skids_round_at_N": 103.552,
-   "hand_gave_way_mm_at_60N": 27.98609633200736,
-   "base_slid_mm_at_60N": 16.950046755494544
+   "base_skids_round_at_N": 105.248,
+   "hand_gave_way_mm_at_60N": 27.984127945497853,
+   "base_slid_mm_at_60N": 16.947067254444804
   },
   "8 hinged door": {
    "ok": true,
-   "opened_deg": 32.04572314920577,
-   "hand_off_handle_mm": 9.028890625068854,
-   "leans_deg": 0.11687035899290406,
+   "opened_deg": 32.035828271870194,
+   "hand_off_handle_mm": 10.385377675458843,
+   "leans_deg": 0.12053565984322588,
    "lightest_wheel_N": 0.0
   },
   "9 braking with 2 x 3 kg": {
    "ok": true,
-   "lightest_wheel_N": 40.021682706454925,
-   "while_speeding_up_N": 87.50239309669277,
-   "leans_deg": 0.003645189157903999
+   "lightest_wheel_N": 40.74495869674528,
+   "while_speeding_up_N": 90.5055314035398,
+   "leans_deg": 0.0036585821587013278
   },
   "10 threshold 13 mm": {
    "ok": true,
-   "went_m": 1.3413037198409812,
-   "leans_deg": 3.25469558161491,
+   "went_m": 1.3413426457719775,
+   "leans_deg": 3.0521380689035293,
    "wheel_torque_Nm": 14.0,
    "motor_peak": 14.0
   },
   "11 power cut": {
    "ok": true,
-   "fastest_m_s": 0.01581598631440473,
+   "fastest_m_s": 0.015815920299144803,
    "part": "right-carriage",
-   "fastest_part_of_the_robot_m_s": 0.01581598631440473,
-   "sinks_m": 0.0006097627901311409,
+   "fastest_part_of_the_robot_m_s": 0.015815920299144803,
+   "sinks_m": 0.0006094212772372876,
    "still_held": true
   },
   "17 can from the floor": {
    "ok": true,
-   "rose_mm": 98.97449073550234,
+   "rose_mm": 98.97423504459869,
    "asked_mm": 100.0,
-   "off_grip_mm": 25.425921346862843,
+   "off_grip_mm": 25.425790771958148,
    "arm": "right",
-   "leans_deg": 0.001048284547040415
+   "leans_deg": 0.0010058308739791658
   },
   "17 can from the worktop": {
    "ok": true,
-   "rose_mm": 98.90406647011085,
+   "rose_mm": 98.90211255107717,
    "asked_mm": 100.0,
-   "off_grip_mm": 10.124926257073916,
+   "off_grip_mm": 10.125257540768816,
    "arm": "right",
-   "leans_deg": 0.001107604404560831
+   "leans_deg": 0.0010415734060672352
   },
   "17 can from the shelf": {
    "ok": true,
-   "rose_mm": 29.20357917687655,
+   "rose_mm": 29.20009537766788,
    "asked_mm": 30.0,
-   "off_grip_mm": 9.81392077200354,
+   "off_grip_mm": 9.816181624496686,
    "arm": "right",
-   "leans_deg": 0.0012341128984248934
+   "leans_deg": 0.001171988055273093
   }
  },
  "york, 2 ms": {

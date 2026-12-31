@@ -26,6 +26,8 @@ def with_load(text, loads):
 
 
 class Common:
+    quick = False  # True: a new pose isn't worked out at once, because the caller does it (reach.py)
+
     def start(self, text, half):
         self.m = m = mujoco.MjModel.from_xml_string(text)
         self.d = mujoco.MjData(m)
@@ -139,7 +141,8 @@ class Ours(Common):
                 self.jaw_now[s] = self.jaw[s]
                 for f in "ab":
                     self.d.qpos[self.adr(f"{s}-finger-{f}")] = self.jaw[s]
-            mujoco.mj_forward(self.m, self.d)
+            if not self.quick:
+                mujoco.mj_forward(self.m, self.d)
 
     def arrived(self):
         return np.abs(self.now - self.goal).max() < 1e-6
@@ -254,7 +257,8 @@ class Yorks(Common):
             self.d.qpos[self.m.jnt_qposadr[self.m.actuator_trnid[self.own[1], 0]]] = self.goal
             for h in self.hands.values():
                 self.d.qpos[h.q] = h.joints(h.now)
-            mujoco.mj_forward(self.m, self.d)
+            if not self.quick:
+                mujoco.mj_forward(self.m, self.d)
 
     def arrived(self):
         return np.abs(self.now - self.goal).max() < 1e-6

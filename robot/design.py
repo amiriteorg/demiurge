@@ -254,7 +254,7 @@ def parts():
         box("own-seen", (-h + .01, -h + .05, .060), (h - .01, h - .05, .185), MASS["base"][0][1], BLACK),  # frame
         box("own-seen", (-.12, -.25, .080), (-.03, .25, .140), 2 * (.242 + .55), BLACK),  # lift motors and brakes
         box("own-seen", (.20, -.16, .150), (h + .0005, .16, .172), 0, BLACK),  # the laser scanner looks out of this low slot
-        box("own-body", (w["back"], -C["y"] + C["wide"] / 2, top - .075), (w["back"] + .040, C["y"] - C["wide"] / 2, top), .90, BLACK),  # top beam, inside the walls
+        box("own-body", (w["back"] + .002, -C["y"] + C["wide"] / 2, top - .077), (w["back"] + .042, C["y"] - C["wide"] / 2, top - .002), .90, BLACK),  # top beam, inside the walls
         box("own-seen", (-.078, -w["inner"], w["low"]), (-.072, w["inner"], top - .002), .04, BLACK),  # the web that closes the slot
         *(box("own-seen", (x, -l["wide"] / 2, l["low"]), (x + l["deep"], l["wide"] / 2, l["high"]), .04, WARM, 'material="own-light"') for x in (w["back"] + l["sunk"], w["front"] - l["sunk"] - l["deep"])),
         f'<geom class="own-seen" type="box" pos="{n(w["front"] - .015 * cos(lean), 0, top - .055 + .015 * sin(lean))}" size=".015 .0125 .045" xyaxes="{n(cos(lean), 0, -sin(lean), 0, 1, 0)}" mass="0" rgba="{BLACK}"/>',  # depth camera, upright

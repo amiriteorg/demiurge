@@ -30,7 +30,7 @@
       <geom class="own-seen" type="box" pos="0 0 0.1225" size="0.25 0.21 0.0625" mass="6.2" rgba="0.085 0.085 0.09 1" />
       <geom class="own-seen" type="box" pos="-0.075 0 0.11" size="0.045 0.25 0.03" mass="1.584" rgba="0.085 0.085 0.09 1" />
       <geom class="own-seen" type="box" pos="0.23025 0 0.161" size="0.03025 0.16 0.011" mass="0" rgba="0.085 0.085 0.09 1" />
-      <geom class="own-body" type="box" pos="-0.095 0 1.8025" size="0.02 0.18 0.0375" mass="0.9" rgba="0.085 0.085 0.09 1" />
+      <geom class="own-body" type="box" pos="-0.093 0 1.8005" size="0.02 0.18 0.0375" mass="0.9" rgba="0.085 0.085 0.09 1" />
       <geom class="own-seen" type="box" pos="-0.075 0 1.0155" size="0.003 0.014 0.8225" mass="0.04" rgba="0.085 0.085 0.09 1" />
       <geom class="own-seen" type="box" pos="-0.098 0 1.325" size="0.003 0.003 0.375" mass="0.04" rgba="1 0.62 0.36 1" material="own-light"/>
       <geom class="own-seen" type="box" pos="-0.052 0 1.325" size="0.003 0.003 0.375" mass="0.04" rgba="1 0.62 0.36 1" material="own-light"/>
