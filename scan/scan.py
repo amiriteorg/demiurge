@@ -1,0 +1,76 @@
+"""One recording in, one home copy out.
+
+    python scan.py RECORDING OUT_FOLDER [--texel 2] [--voxel 8] [--sensor 8] [--no-photos]
+
+RECORDING is a .bonkcap from Bonk Scan (its .photos file beside it is used too) or an ARKitScenes folder.
+OUT_FOLDER gets surface.ply (for measuring: only what trusted readings show), home.obj/.png (for looking
+at: painted, with doubtful places filled in), poses.npz and report.json.
+"""
+import argparse
+import json
+import time
+from pathlib import Path
+
+import numpy as np
+import open3d as o3d
+
+import poses as ps
+import texture as tx
+from fuse import drop_crumbs, fuse
+from load import load
+
+
+def process(path, out, texel=0.002, voxel=0.008, photos=True, faces=200_000, settings=None, hold_out=0, log=print):
+    out = Path(out)
+    out.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    F = load(path, 0.1)
+    log(f"{len(F)} depth frames, {sum(bool(f.extra.get('sharp_photo')) for f in F)} photos")
+    few = [f for i, f in enumerate(F) if i % 2 == 0 or f.extra.get("sharp_photo")]
+    P, rep = ps.correct(few, settings or ps.Settings(use_photos=photos), log)
+    P = ps.spread_to(F, few, P)
+    log(f"drift taken out: up to {rep['largest_move_mm']} mm and {rep['largest_turn_deg']} degrees; "
+        f"depth sensor corrected by {1000 * rep['depth'][1]:+.1f} mm  ({time.time() - t0:.0f} s)")
+    paint = photos and any(f.extra.get("sharp_photo") for f in F)
+    m = fuse(F, voxel=voxel, poses=P, bias=rep["depth"], whole=paint)
+    m, whole = m if paint else (m, None)
+    m = drop_crumbs(m)
+    o3d.io.write_triangle_mesh(str(out / "surface.ply"), m)
+    log(f"surface: {len(m.triangles)} triangles, {m.get_surface_area():.0f} m2  ({time.time() - t0:.0f} s)")
+    np.savez(out / "poses.npz", poses=np.array(P), times=np.array([f.time for f in F]), depth=rep["depth"])
+    held = []
+    if paint:
+        whole = drop_crumbs(whole)
+        rep["doubtful_m2"] = round(whole.get_surface_area() - m.get_surface_area(), 1)
+        log(f"for looking at: {rep['doubtful_m2']} m2 more, from readings that the sensor doubts")
+        s = whole.filter_smooth_taubin(5)  # the sensor's ripple costs triangles and shows nothing real
+        s = s.simplify_quadric_decimation(faces) if len(s.triangles) > faces else s
+        s = drop_crumbs(s)
+        s.compute_vertex_normals()
+        scene = tx.caster(s)
+        V = tx.pick(F, P)
+        if hold_out:
+            held, V = V[hold_out // 2 :: hold_out], [v for i, v in enumerate(V) if i % hold_out != hold_out // 2]
+        log(f"{len(V)} photos used, {len(held)} kept back  ({time.time() - t0:.0f} s)")
+        t = tx.paint(s, [tx.View(f, p, q, scene) for f, p, q in V], texel, log)
+        tx.write_obj(t, out / "home.obj")
+        rep["painted"] = t["painted"]
+        log(f"painted; the photos show {100 * t['painted']:.0f} % of the surface well, backs and hidden corners included  ({time.time() - t0:.0f} s)")
+        rep["seconds"] = round(time.time() - t0)
+        json.dump(rep, open(out / "report.json", "w"), indent=1)
+        return F, P, rep, m, t, held
+    rep["seconds"] = round(time.time() - t0)
+    json.dump(rep, open(out / "report.json", "w"), indent=1)
+    return F, P, rep, m, None, held
+
+
+if __name__ == "__main__":
+    a = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    a.add_argument("recording"), a.add_argument("out")
+    a.add_argument("--texel", type=float, default=2, help="size of one dot of the texture, mm")
+    a.add_argument("--voxel", type=float, default=8, help="size of one cube of the surface, mm")
+    a.add_argument("--sensor", type=float, default=ps.Settings.offset_mm, help="how much too near the depth sensor reads, mm")
+    a.add_argument("--no-photos", action="store_true")
+    a = a.parse_args()
+    process(a.recording, a.out, a.texel / 1000, a.voxel / 1000, not a.no_photos,
+            settings=ps.Settings(use_photos=not a.no_photos, offset_mm=a.sensor))

@@ -134,7 +134,7 @@ def arkitscenes(path: Path) -> list[Frame]:
         return p
 
     stamp = lambda f: float(f.stem.split("_")[1])
-    wide = {stamp(f): f for f in (path / "wide").glob("*.png")}
+    wide = {stamp(f): f for f in (path / "wide").glob("*.*g")}
     ks = {stamp(f): f for f in (path / "lowres_wide_intrinsics").glob("*.pincam")}
     kt = np.array(sorted(ks))
     out = []
