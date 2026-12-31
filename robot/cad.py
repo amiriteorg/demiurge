@@ -16,7 +16,7 @@ from build123d import Align, Axis, Box, Color, Compound, Cylinder, Location, Pla
 import design as D
 
 OUT = Path(__file__).resolve().parent / "cad"
-WHEN = datetime(2026, 12, 31)  # written into the files, always the same, so that they only change when a shape does
+WHEN = datetime(2026, 12, 31)  # written into the files, always the same, so that a part file only changes when its shape does
 MIN = (Align.CENTER, Align.CENTER, Align.MIN)
 hole = lambda x, y, d, h=100: Pos(x, y, 0) * Cylinder(d / 2, h)
 grid = lambda xs, ys: [(x, y) for x in xs for y in ys]
