@@ -43,6 +43,7 @@ def base_plate(thick, battery):
     for o in (1, -1):  # the columns stand through it
         p -= Pos(1000 * C["x"], o * 1000 * C["y"], 0) * Box(1000 * C["deep"] + .6, 1000 * C["wide"] + .6, 50)
         p = drilled(p, grid([1000 * C["x"] - 55, 1000 * C["x"] + 55], [o * 185, o * 215]), 5.5)
+        p -= Pos(-12, o * 200, 0) * Box(48, 100, 50)  # the slide dips into the base when a hand goes to the floor
     at = 1000 * D.WHEEL["at"]
     for sx, sy in grid((1, -1), (1, -1)):  # steering bearings 61806
         p -= hole(sx * at, sy * at, 42 if battery else 47)
@@ -104,7 +105,7 @@ def hand_plate():
 
 
 def ballast():
-    return drilled(Box(340, 240, 7, align=MIN), grid((-155, 155), (-105, 105)), 6.5)
+    return drilled(Box(340, 240, 5, align=MIN), grid((-155, 155), (-105, 105)), 6.5)
 
 
 def top_beam():
@@ -139,6 +140,34 @@ def wrist_housing():
     return p - Pos(-30, 0, 0) * Box(40, 56.5, 36.5)
 
 
+def wall_piece():
+    """One of the seven pieces of a wall: skin of 0.8 mm (two lines of a 0.4 mm nozzle), open towards the column, with a flange above and below."""
+    W = D.WALL
+    deep, wide, high, s = 1000 * (W["front"] - W["back"]), 1000 * (W["outer"] - W["inner"]), 1000 * W["piece"], 1000 * W["skin"]
+    MID = (Align.CENTER, Align.MIN, Align.MIN)  # y from the slot to the column
+    p = Box(deep, wide, high, align=MID) - Pos(0, s, -1) * Box(deep - 2 * s, wide, high + 2, align=MID)
+    ring = Box(deep, wide, 1.2, align=MID) - Pos(0, 6, -1) * Box(deep - 12, wide, 4, align=MID)
+    p += ring + Pos(0, 0, high - 1.2) * ring
+    for x in (-1, 1):
+        for y in (50, 104):  # ribs up the two broad sides
+            p += Pos(x * (deep / 2 - 2.4), y, 0) * Box(4.8, s, high, align=MID)
+        p += Pos(x * (deep / 2 - 4), wide - s, 0) * Box(8, s, high, align=MID)  # stiff edge at the slit
+    p += Pos(0, 2.4, 0) * Box(s, 4.8, high, align=(Align.CENTER, Align.CENTER, Align.MIN))
+    return drilled(p, [(-34, 25), (34, 25), (-34, 133), (34, 133)], 3.2)
+
+
+def vault_half():
+    """Half a circle seen from the side, 0.8 mm thick, open below, towards the slot and where it meets the slab."""
+    V, s = D.VAULT, 1000 * D.WALL["skin"]
+    r, long, up = 1000 * V["radius"], 1000 * (V["outer"] - D.WALL["inner"]), 1000 * (V["z"] - D.BASE["high"])
+    low = (Align.CENTER, Align.MIN, Align.MIN)
+    solid = lambda q, l: Box(2 * q, l, up, align=low) + Pos(0, l / 2, up) * Rot(90, 0, 0) * Cylinder(q, l)
+    p = solid(r, long) - Pos(0, -1, 0) * solid(r - s, long - s + 1) - Pos(0, -1, -1) * Box(2 * (r - s), long - s + 1, 5, align=low)
+    for y in (0, long / 2, long - 6):  # three ribs
+        p += (Pos(0, y, 0) * solid(r, s)) - (Pos(0, y - 1, 0) * solid(r - 6, s + 2))
+    return p - Pos(1000 * (D.WALL["back"] - V["x"]), -1, -1) * Box(50, long + 2, 300, align=(Align.MIN, Align.MIN, Align.MIN))
+
+
 def balancer_foot():
     p = Box(100, 60, 8, align=MIN) + Pos(0, 0, 8) * (Box(60, 50, 60, align=MIN) - Box(44, 54, 60, align=MIN))
     return drilled(p, grid((-42, 42), (-22, 22)), 5.5)
@@ -154,8 +183,9 @@ def base_cover():
 
 
 def camera_bracket():
-    p = Box(80, 130, 4, align=MIN) + Pos(38, 0, 0) * Box(4, 130, 45, align=MIN)
-    return drilled(p, grid((-25, 0), (-50, 50)), 5.5)
+    """Holds the upright camera in the slot, looking 30 degrees down."""
+    p = Box(27, 60, 3, align=MIN) + Pos(0, -28.5, 0) * Rot(30, 0, 0) * Box(27, 3, 40, align=MIN)
+    return drilled(p, [(0, 20)], 4.5)
 
 
 CUT = {
@@ -165,6 +195,7 @@ CUT = {
 }
 PRINTED = {
     "palm": (palm, 2), "jaw": (jaw, 4), "worm-housing": (worm_housing, 2), "wrist-housing": (wrist_housing, 2), "balancer-foot": (balancer_foot, 2), "base-cover-quarter": (base_cover, 4), "camera-bracket": (camera_bracket, 1),
+    "wall-piece": (wall_piece, 14), "vault-half": (vault_half, 2),  # the mirror picture for the other side
 }
 
 

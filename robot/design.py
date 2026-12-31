@@ -5,6 +5,7 @@
 
 A low base on four steered wheels, two columns, and on each column a lift of its own with a flat arm: shoulder and elbow turn about upright axes, so
 weight goes into bearings. What does carry weight locks by itself: a brake at the lift, a worm gear at the wrist, a screw in the jaws.
+Seen from outside it is two upright slabs with a narrow slot between them, on a low block. One light stands in the slot.
 
 Metres, kilograms, newtons, radians. x forward, y to its left, z up, the origin on the floor in the middle.
 """
@@ -37,6 +38,11 @@ LIFT = dict(low=0.29, high=1.905, speed=0.35, pulley=0.0159, press=120.0, drag=8
 BALANCE = 7.5 * 9.81  # N, what the bought spring balancer pulls up with: the arm and half of 3 kg
 BRAKE = 2.0 / LIFT["pulley"]  # N at the belt: a 2 N·m brake that holds when it has no current
 SHOULDER = dict(x=0.05, y=0.20)
+# the covers: printed skins with ribs. A wall beside each column makes one slab with it; the vault behind it hides the balancers
+WALL = dict(back=-0.115, front=-0.035, inner=0.014, outer=0.172, low=0.193, piece=0.235, pieces=7, skin=0.0008)
+VAULT = dict(x=-0.183, z=0.295, radius=0.075, outer=0.220, balancer=0.165)  # half a circle seen from the side; balancer: how far aside its middle is
+LIGHT = dict(low=0.95, high=1.70, wide=0.006, deep=0.006, sunk=0.014)  # the only display, seen from in front and from behind; sunk: how far inside the slot
+STOP = dict(y=0.118, z=1.10)  # the emergency stop, on the back of the left slab, away from the arms
 RAISE = 0.155  # the middle of the two blocks is so far below the middle of the upper arm
 
 # --- an arm ----------------------------------------------------------------------------------------------------------------------------------------
@@ -61,18 +67,23 @@ SIDES = {"left": 1, "right": -1}
 # --- what it weighs: (part, kg, how many, where the number comes from) -----------------------------------------------------------------------------
 MASS = {
     "base": [
-        ("frame: two cut plates 4.2, posts 0.4, printed shell 1.8", 6.4, 1, "computed by cad.py, posts a guess"),
+        ("frame: two cut plates 4.0, posts 0.4, printed shell 1.8", 6.2, 1, "computed by cad.py, posts a guess"),
         ("battery 48 V 20 Ah, LiFePO4", 9.5, 1, "guess: packs on sale give 6 to 16 kg"),
         ("computer, power board, wiring, stop button", 2.5, 1, "guess"),
         ("lift motor", 0.242, 2, "maker"),
         ("brake, pulley, shaft", 0.55, 2, "guess"),
-        ("steel plate", 4.5, 1, "chosen, for doors"),
+        ("steel plate, 5 mm", 3.2, 1, "chosen, for doors"),
     ],
     "balancer": [("spring balancer 6 to 8 kg", 2.28, 2, "shop")],
     "column": [
         ("aluminium tube 80 x 40 x 3", 3.30, 2, "computed, 1.79 m"),
         ("rail HGR15", 2.60, 2, "computed, 1.45 kg a metre"),
         ("belt, idler, cable chain", 0.45, 2, "guess"),
+    ],
+    "covers": [
+        ("wall beside a column, 7 pieces", 0.80, 2, "0.76 computed by cad.py, the rest screws"),
+        ("half of the vault", 0.12, 2, "0.09 computed by cad.py, the rest screws"),
+        ("black web in the slot, light", 0.12, 1, "guess"),
     ],
     "top": [("cross beam, camera, laser scanner's cable", 0.90, 1, "guess")],
     "wheel module": [
@@ -102,7 +113,11 @@ ON_LIFT = one("carriage") + one("upper") + one("fore") + one("yoke") + one("hand
 HAND_KG = one("hand") + one("palm") + 2 * one("finger")  # beyond the bending axis
 HAND_AT = (0.07 * 0.030 + 0.282 * 0.088 + one("palm") * 0.130 + 2 * one("finger") * 0.180) / HAND_KG  # and how far beyond
 
-WHITE, DARK, GREY, RUBBER, ACCENT, GLASS = "0.93 0.93 0.91 1", "0.17 0.18 0.20 1", "0.62 0.64 0.66 1", "0.07 0.07 0.07 1", "0.16 0.47 0.52 1", "0.10 0.25 0.40 1"
+# chalk and concrete: printed or painted, matt. Black moves. Metal is bare where something slides. Ochre only where a hand touches
+CHALK, CONCRETE, METAL, RUBBER = "0.90 0.885 0.85 1", "0.60 0.585 0.555 1", "0.66 0.67 0.68 1", "0.06 0.06 0.06 1"
+BLACK, SOOT, OCHRE, SEAM = "0.085 0.085 0.09 1", "0.135 0.135 0.14 1", "0.76 0.55 0.20 1", "0.66 0.645 0.61 1"
+RED, YELLOW, WARM = "0.78 0.07 0.05 1", "0.97 0.80 0.08 1", "1 0.62 0.36 1"
+ASSETS = f'<material name="own-light" rgba="{WARM}" emission="0.8" specular="0"/>'
 n = lambda *v: " ".join(f"{x:.5g}" for x in np.ravel(v))
 
 
@@ -151,16 +166,16 @@ def wheels(v, u, w, now):
     return turn, roll
 
 
-FOLDED = dict(left=(1.02, (-1.50, 2.72, -2.79, 0.0, 1.571)), right=(0.74, (1.50, -2.72, 2.79, 0.0, -1.571)))  # lift and joints as it drives
+FOLDED = dict(left=(0.74, (-1.50, 2.72, -2.79, 0.0, 1.571)), right=(0.46, (1.50, -2.72, 2.79, 0.0, -1.571)))  # lift and joints as it drives
 
 
 # --- the model -------------------------------------------------------------------------------------------------------------------------------------
-def box(cls, lo, hi, kg=0.0, colour=WHITE, more=""):
+def box(cls, lo, hi, kg=0.0, colour=CHALK, more=""):
     lo, hi = np.array(lo, float), np.array(hi, float)
     return f'<geom class="{cls}" type="box" pos="{n((lo + hi) / 2)}" size="{n((hi - lo) / 2)}" mass="{kg:.4g}" rgba="{colour}" {more}/>'
 
 
-def rod(cls, a, b, r, kg=0.0, colour=DARK, more=""):
+def rod(cls, a, b, r, kg=0.0, colour=BLACK, more=""):
     return f'<geom class="{cls}" type="cylinder" fromto="{n(a)} {n(b)}" size="{r}" mass="{kg:.4g}" rgba="{colour}" {more}/>'
 
 
@@ -173,35 +188,35 @@ def arm(s):
     x0 = COLUMN["x"] + COLUMN["deep"] / 2 + RAIL["total"] - SHOULDER["x"]  # the front of the blocks, seen from the shoulder
     t = 0.020
     finger = lambda f, w: f'''<body name="{s}-finger-{f}"><joint name="{s}-finger-{f}" type="slide" axis="0 {w} 0" range="0 {OPEN}" armature="0.05" damping="4" frictionloss="1"/>
-              {box(f"own-pad-{s}", (.147, min(0, w * .012), -.011), (.172, max(0, w * .012), .011), one("finger") * .5, DARK)}
-              {box(f"own-pad-{s}", (.172, min(0, w * .009), -.010), (.225, max(0, w * .009), .010), one("finger") * .5, ACCENT)}</body>'''
+              {box(f"own-pad-{s}", (.147, min(0, w * .012), -.011), (.172, max(0, w * .012), .011), one("finger") * .5, SOOT)}
+              {box(f"own-pad-{s}", (.172, min(0, w * .009), -.010), (.225, max(0, w * .009), .010), one("finger") * .5, OCHRE)}</body>'''
     return f'''<body name="{s}-carriage" pos="{n(SHOULDER["x"], o * SHOULDER["y"], LIFT["low"])}">
       <joint name="{s}-lift" type="slide" axis="0 0 1" range="0 {LIFT["high"] - LIFT["low"]:.4g}" armature="1.5" damping="20" frictionloss="{LIFT["drag"]}"/>
-      {box(c, (x0, -.045, -RAISE - .085), (x0 + .008, .045, -.060), one("carriage") * .22, GREY)}
-      {box("own-seen", (x0 - .022, -.017, -RAISE - .081), (x0, .017, -RAISE - .019), one("carriage") * .08, DARK)}
-      {box("own-seen", (x0 - .022, -.017, -RAISE + .019), (x0, .017, -RAISE + .081), one("carriage") * .08, DARK)}
-      {box(c, (x0 + .008, -.040, -.090), (-.005, -.030, -.026), one("carriage") * .06, GREY)}
-      {box(c, (x0 + .008, .030, -.090), (-.005, .040, -.026), one("carriage") * .06, GREY)}
-      {rod(c, (0, 0, -.074), (0, 0, -.024), .044, one("carriage") * .5, DARK)}
+      {box(c, (x0, -.045, -RAISE - .085), (x0 + .008, .045, -.060), one("carriage") * .22, SOOT)}
+      {box("own-seen", (x0 - .022, -.017, -RAISE - .081), (x0, .017, -RAISE - .019), one("carriage") * .08, METAL)}
+      {box("own-seen", (x0 - .022, -.017, -RAISE + .019), (x0, .017, -RAISE + .081), one("carriage") * .08, METAL)}
+      {box(c, (x0 + .008, -.040, -.090), (-.005, -.030, -.026), one("carriage") * .06, SOOT)}
+      {box(c, (x0 + .008, .030, -.090), (-.005, .040, -.026), one("carriage") * .06, SOOT)}
+      {rod(c, (0, 0, -.074), (0, 0, -.024), .044, one("carriage") * .5, SOOT)}
       <body name="{s}-upper">{J("shoulder", "0 0 1")}
-        {rod(up, (0, 0, -t), (0, 0, t), .043, one("upper") * .22, WHITE)}
-        {box(up, (0, -.033, -t), (UPPER, .033, t), one("upper") * .58, WHITE)}
-        {rod(up, (UPPER, 0, -t), (UPPER, 0, t), .040, one("upper") * .20, WHITE)}
+        {rod(up, (0, 0, -t), (0, 0, t), .043, one("upper") * .22, BLACK)}
+        {box(up, (0, -.033, -t), (UPPER, .033, t), one("upper") * .58, BLACK)}
+        {rod(up, (UPPER, 0, -t), (UPPER, 0, t), .040, one("upper") * .20, BLACK)}
         <body name="{s}-fore" pos="{UPPER} 0 0">{J("elbow", "0 0 1")}
-          {rod(me, (0, 0, .023), (0, 0, .073), .044, .621 + one("fore") * .10, DARK)}
-          {box(me, (.010, -.030, .026), (FORE, .030, .070), one("fore") * .31, WHITE)}
-          {rod(me, (FORE, 0, .023), (FORE, 0, .073), .032, .242 + one("fore") * .09, DARK)}
+          {rod(me, (0, 0, .023), (0, 0, .073), .044, .621 + one("fore") * .10, SOOT)}
+          {box(me, (.010, -.030, .026), (FORE, .030, .070), one("fore") * .31, BLACK)}
+          {rod(me, (FORE, 0, .023), (FORE, 0, .073), .032, .242 + one("fore") * .09, SOOT)}
           <body name="{s}-yoke" pos="{FORE} 0 0">{J("yaw", "0 0 1")}
-            {rod(me, (0, 0, .006), (0, 0, .020), .032, .06, GREY)}
-            {rod(me, (-.035, 0, -.040), (-.035, 0, .004), .023, .242, DARK)}
-            {box(me, (-.053, -.034, -.095), (.020, .034, -.045), one("yoke") - .302, GREY)}
+            {rod(me, (0, 0, .006), (0, 0, .020), .032, .06, SOOT)}
+            {rod(me, (-.035, 0, -.040), (-.035, 0, .004), .023, .242, SOOT)}
+            {box(me, (-.053, -.034, -.095), (.020, .034, -.045), one("yoke") - .302, SOOT)}
             <body name="{s}-hand" pos="0 0 {-DROP}">{J("bend", "0 -1 0")}
-              {box(me, (-.012, -.041, -.016), (.062, -.035, .016), .035, GREY)}
-              {box(me, (-.012, .035, -.016), (.062, .041, .016), .035, GREY)}
-              {rod(me, (.062, 0, 0), (.108, 0, 0), .024, .282, DARK)}
+              {box(me, (-.012, -.041, -.016), (.062, -.035, .016), .035, SOOT)}
+              {box(me, (-.012, .035, -.016), (.062, .041, .016), .035, SOOT)}
+              {rod(me, (.062, 0, 0), (.108, 0, 0), .024, .282, SOOT)}
               <body name="{s}-palm">{J("roll", "1 0 0")}
-                {box(me, (.112, -.070, -.018), (.147, .070, .018), one("palm") * .6, WHITE)}
-                {rod(me, (.128, -.045, .029), (.128, .045, .029), .0125, one("palm") * .4, DARK)}
+                {box(me, (.112, -.070, -.018), (.147, .070, .018), one("palm") * .6, BLACK)}
+                {rod(me, (.128, -.045, .029), (.128, .045, .029), .0125, one("palm") * .4, METAL)}
                 <site name="{s}-grip" pos="{GRIP} 0 0" size=".004" rgba="0 0 0 0"/>
                 {finger("a", 1)}
                 {finger("b", -1)}
@@ -227,34 +242,47 @@ def parts():
         cls("pad-left", BITS["left"], pad).replace('".8"', '"1 .01 .001"'), cls("pad-right", BITS["right"], pad).replace('".8"', '"1 .01 .001"'),
         cls("wheel", BITS["body"], 'priority="1" condim="4" solref=".01 1"').replace('".8"', '".9 .005 .001"'), cls("seen", (0, 0))])
     h, k = B["half"], B["corner"]
+    w, v, l, top = WALL, VAULT, LIGHT, C["high"]
+    lean = 0.5236  # the camera looks 30 degrees down
     base = [
-        box("own-body", (-h, -h + k, .075), (h, h - k, B["high"]), 0, WHITE), box("own-body", (-h + k, -h, .075), (h - k, h, B["high"]), 0, WHITE),
-        box("own-body", (-.17, -.12, B["low"]), (.17, .12, .080), 0, DARK),
-        box("own-seen", (-.20, -.13, .050), (.02, .13, .175), 9.5, DARK),  # battery, a little to the back
-        box("own-seen", (.03, -.10, .080), (.17, .10, .160), 2.5, GREY),  # computer and power
-        box("own-seen", (-.17, -.12, B["low"]), (.17, .12, .047), MASS["base"][5][1], DARK),  # steel, 7 mm
-        box("own-seen", (-h + .01, -h + .05, .060), (h - .01, h - .05, .185), MASS["base"][0][1], WHITE),  # frame
-        box("own-seen", (-.12, -.25, .080), (-.03, .25, .140), 2 * (.242 + .55), DARK),  # lift motors and brakes
-        box("own-seen", (-h + .006, -h + k + .006, B["high"]), (h - .006, h - k - .006, B["high"] + .003), 0, DARK),  # a mat on top
-        box("own-body", (C["x"] - C["deep"] / 2 - .010, -C["y"] + C["wide"] / 2, C["high"] - .075), (C["x"] - C["deep"] / 2 + .030, C["y"] - C["wide"] / 2, C["high"]), .90, WHITE),
-        box("own-seen", (C["x"] - .012, -.060, C["high"] - .062), (C["x"] + .012, .060, C["high"] - .030), 0, DARK),  # the depth camera
-        rod("own-seen", (.205, 0, .150), (.205, 0, .185), .030, 0, DARK),  # the laser scanner looks out of a slot in front
-        box("own-body", (-.250, -.150, B["high"]), (-.238, .150, .42), 0, WHITE),  # back plate between the balancers
-        '<camera name="own-eyes" pos="-.055 0 1.795" xyaxes="0 -1 0 .62 0 .785" fovy="75"/>',
+        box("own-body", (-h, -h + k, .075), (h, h - k, B["high"]), 0, CONCRETE), box("own-body", (-h + k, -h, .0752), (h - k, h, B["high"] - .0002), 0, CONCRETE),
+        *(rod("own-body", (x, y, .0754), (x, y, B["high"] - .0004), k, 0, CONCRETE) for x in (k - h, h - k) for y in (k - h, h - k)),
+        box("own-body", (-.17, -.12, B["low"]), (.17, .12, .080), 0, BLACK),
+        box("own-seen", (-.20, -.13, .050), (.02, .13, .175), 9.5, BLACK),  # battery, a little to the back
+        box("own-seen", (.03, -.10, .080), (.17, .10, .160), 2.5, BLACK),  # computer and power
+        box("own-seen", (-.17, -.12, B["low"]), (.17, .12, .045), MASS["base"][5][1], BLACK),  # steel, 5 mm
+        box("own-seen", (-h + .01, -h + .05, .060), (h - .01, h - .05, .185), MASS["base"][0][1], BLACK),  # frame
+        box("own-seen", (-.12, -.25, .080), (-.03, .25, .140), 2 * (.242 + .55), BLACK),  # lift motors and brakes
+        box("own-seen", (.20, -.16, .150), (h + .0005, .16, .172), 0, BLACK),  # the laser scanner looks out of this low slot
+        box("own-body", (w["back"], -C["y"] + C["wide"] / 2, top - .075), (w["back"] + .040, C["y"] - C["wide"] / 2, top), .90, BLACK),  # top beam, inside the walls
+        box("own-seen", (-.078, -w["inner"], w["low"]), (-.072, w["inner"], top - .002), .04, BLACK),  # the web that closes the slot
+        *(box("own-seen", (x, -l["wide"] / 2, l["low"]), (x + l["deep"], l["wide"] / 2, l["high"]), .04, WARM, 'material="own-light"') for x in (w["back"] + l["sunk"], w["front"] - l["sunk"] - l["deep"])),
+        f'<geom class="own-seen" type="box" pos="{n(w["front"] - .015 * cos(lean), 0, top - .055 + .015 * sin(lean))}" size=".015 .0125 .045" xyaxes="{n(cos(lean), 0, -sin(lean), 0, 1, 0)}" mass="0" rgba="{BLACK}"/>',  # depth camera, upright
+        f'<camera name="own-eyes" pos="{n(w["front"], 0, top - .055)}" xyaxes="{n(0, -1, 0, sin(lean), 0, cos(lean))}" fovy="90"/>',
+        # emergency stop: red on yellow, with an ochre collar
+        rod("own-seen", (w["back"], STOP["y"], STOP["z"]), (w["back"] - .003, STOP["y"], STOP["z"]), .036, 0, YELLOW),
+        rod("own-seen", (w["back"], STOP["y"], STOP["z"]), (w["back"] - .016, STOP["y"], STOP["z"]), .022, 0, OCHRE),
+        rod("own-body", (w["back"], STOP["y"], STOP["z"]), (w["back"] - .032, STOP["y"], STOP["z"]), .018, 0, RED),
     ]
     for s, o in SIDES.items():
         y = o * C["y"]
+        across = lambda x0, y0, z0, x1, y1, z1: ((x0, min(o * y0, o * y1), z0), (x1, max(o * y0, o * y1), z1))  # y counted from the middle outwards
         base += [
-            box("own-body", (C["x"] - C["deep"] / 2, y - C["wide"] / 2, C["low"]), (C["x"] + C["deep"] / 2, y + C["wide"] / 2, C["high"]), one("column") - 2.6, WHITE),
-            box("own-body", (C["x"] + C["deep"] / 2, y - .0075, C["low"]), (C["x"] + C["deep"] / 2 + .015, y + .0075, C["high"] - .005), 2.6, GREY),
-            rod("own-body", (-.185, y - .045, .295), (-.185, y + .045, .295), .070, one("balancer") - .3, ACCENT), box("own-body", (-.215, y - .025, B["high"]), (-.155, y + .025, .30), .3, DARK)]
+            box("own-body", (C["x"] - C["deep"] / 2, y - C["wide"] / 2, C["low"]), (C["x"] + C["deep"] / 2, y + C["wide"] / 2, top), one("column") - 2.6, CHALK),
+            box("own-body", (C["x"] + C["deep"] / 2, y - .0075, C["low"]), (C["x"] + C["deep"] / 2 + .015, y + .0075, top - .005), 2.6, METAL),
+            box("own-body", *across(w["back"], w["inner"], w["low"], w["front"], w["outer"], w["low"] + w["pieces"] * w["piece"]), MASS["covers"][0][1], CHALK),
+            box("own-seen", *across(w["back"], w["outer"], w["low"], w["back"] + .003, C["y"] - C["wide"] / 2, top), 0, CHALK),  # closes the slit beside the column at the back
+            *(box("own-seen", *across(w["back"] - .0003, w["inner"] - .0003, z - .001, w["front"] + .0003, w["outer"] - .001, z + .001), 0, SEAM) for z in w["low"] + w["piece"] * np.arange(1, w["pieces"])),
+            rod("own-body", (v["x"], o * w["inner"], v["z"]), (v["x"], o * v["outer"], v["z"]), v["radius"], MASS["covers"][1][1] / 2, CONCRETE),
+            box("own-body", *across(v["x"] - v["radius"], w["inner"], B["high"], v["x"] + v["radius"] - .0003, v["outer"] - .0003, v["z"]), MASS["covers"][1][1] / 2, CONCRETE),
+            rod("own-seen", (v["x"], o * v["balancer"] - .045, v["z"]), (v["x"], o * v["balancer"] + .045, v["z"]), .070, one("balancer"), BLACK)]
     corners = {"front-left": (1, 1), "front-right": (1, -1), "rear-left": (-1, 1), "rear-right": (-1, -1)}
     for name, (sx, sy) in corners.items():
-        r, w = W["radius"], W["width"] / 2
+        r, half = W["radius"], W["width"] / 2
         base.append(f'''<body name="own-{name}" pos="{n(sx * W["at"], sy * W["at"], r)}"><joint name="{name}-steer" axis="0 0 1" range="-3.6 3.6" armature=".02" damping=".2" frictionloss=".13"/>
-        {box("own-seen", (-.03, -.03, r + .006), (.03, .03, r + .055), .242 + .30, GREY)}
+        {box("own-seen", (-.03, -.03, r + .006), (.03, .03, r + .055), .242 + .30, BLACK)}
         <body name="own-{name}-wheel"><joint name="{name}-wheel" axis="0 1 0" armature=".02" damping=".03" frictionloss=".2"/>
-          {rod("own-wheel", (0, -w, 0), (0, w, 0), r, .56, RUBBER)}{rod("own-seen", (0, -w - .001, 0), (0, w + .001, 0), r * .72, 0, GREY)}</body></body>''')
+          {rod("own-wheel", (0, -half, 0), (0, half, 0), r, .56, RUBBER)}{rod("own-seen", (0, -half - .001, 0), (0, half + .001, 0), r * .72, 0, SOOT)}</body></body>''')
     body = '<body name="own-robot"><freejoint name="own-robot"/>\n      ' + "\n      ".join(base) + "\n    " + arm("left") + "\n    " + arm("right") + "\n    </body>"
     act = [f'<velocity name="{k}-wheel" joint="{k}-wheel" kv="8" ctrlrange="-30 30" forcerange="-{MOTORS["RS00"]["peak"]} {MOTORS["RS00"]["peak"]}"/>' for k in corners]
     act += [f'<position name="{k}-steer" joint="{k}-steer" kp="60" kv="3" ctrlrange="-3.6 3.6" forcerange="-{MOTORS["EL05"]["peak"]} {MOTORS["EL05"]["peak"]}"/>' for k in corners]
@@ -280,6 +308,7 @@ def text(world="", floor=True):
   <default>
     {d}
   </default>
+  <asset>{ASSETS}</asset>
   <worldbody>
     {ground}{world}
     {b}
