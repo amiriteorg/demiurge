@@ -196,7 +196,7 @@ Buy the lift, wheels, motors, battery and shafts. Print brackets, covers and gri
 
 - **Desk leg against chores.** A 0.6 m stroke at 35 mm/s takes 17 seconds. At 10% duty that is about 21 full strokes an hour. Unloading 40 items from a low rack to a high cupboard needs up to 80 strokes, or nearly four hours. At 100 strokes a day, 10,000 cycles last 100 days if one stroke counts as one cycle. So use a desk leg to learn, then a belt with a counterweight or gas spring.
 - **A counterweight saves heat.** Lifting 20 kg at 0.25 m/s takes about 50 W without one.
-- **Thresholds.** Climbing a square 13 mm step with 10 cm wheels under a 60 kg robot takes roughly 3 N·m per wheel with four driven wheels. The $65 hub motor stalls at 2. Use larger wheels, a lighter robot or a small ramp.
+- **Thresholds.** Climbing a square 13 mm step with 10 cm wheels under a 60 kg robot takes roughly 3 N·m per wheel with four driven wheels. The $65 hub motor stalls at 2. Use a stronger motor, a lighter robot or a small ramp. (Corrected: this said larger wheels, but they need more torque, not less. See [note 24](24_doors_driving_lifting_tau.md#3-finding-the-way).)
 - **Metal or bought:** column, shafts, wheel hubs, shoulder plate, battery, brakes and anything that holds a hot motor. **Printed:** cable guides, camera mounts, covers, forearm shells, soft gripper fingers. Design printed load paths for half the data-sheet stiffness, and keep PLA away from dishwashers and motors.
 
 **Bill of materials in three steps.** Rows with a source are linked above; the others are estimates.

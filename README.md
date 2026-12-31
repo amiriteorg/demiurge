@@ -6,7 +6,8 @@ A robot that works in simulation has proved nothing yet. Demiurge predicts what 
 wrong the prediction was, and only then builds the next bigger thing: one slide, one joint, one touch, one arm, and on from
 there.
 
-The work it is for: household chores. Dishes, laundry, sorting and cleaning, in rooms built for people.
+The work it is for: household chores. Dishes, laundry, sorting and cleaning, in rooms built for people. In the end that takes a body on
+wheels that opens doors, finds its way and lifts more than 2 kg. It won't climb stairs.
 
 **Status: rung 0, the arithmetic, has passed.** Two physics engines, our own and MuJoCo, [agree with the exact
 formulas](rungs/0-ruler/RESULT-3.md). It took three rounds. Nothing has been measured in the real world yet. That starts with

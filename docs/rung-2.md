@@ -75,6 +75,23 @@ that reading follows. If it follows nothing useful, a sensor has to go into the 
 
 Beside every range stand the average, a formula and the nearest earlier motion.
 
+## The shoulder test
+
+This comes after rung 2 has passed and before anyone buys a body. It asks one question: **can a bought shoulder motor hold 3 kg at 60 cm
+for a working day?**
+
+By our sums that takes 30 N·m with the arm's own weight, and the motor is rated for 11. With a spring that carries the arm and half
+the load, 9 are left. The sums are in [`body_sizing.py`](../research/body_sizing.py).
+
+1. A RobStride RS06 ([$210](https://www.seeedstudio.com/Robostride-06-Actuator-p-6668.html)) turns a 60 cm bar. A fixed weight on it stands for the
+   arm's own 12 N·m, and up to 3 kg hang at the end.
+2. Commit a forecast of the motor's temperature over an hour, for no spring, a spring and half the load.
+3. Hold, then lift and lower every 20 seconds, for an hour each. **It passes if the motor stays below 80 °C with the spring** (*proposed*).
+4. If it fails, the same bar goes on an RS04 ($255), which is made for 28.5 N·m without a time limit.
+5. Cut the power with the bar full and with it empty. A spring that throws an empty arm upwards isn't safe in a home.
+
+This is ten times the torque of rung 2. The bar gets a cage and two hard stops, and nobody stands in its plane.
+
 ## Safety
 
 - Hard end stops, a current limit, a switch that cuts the power, and a guard round the swinging weight.

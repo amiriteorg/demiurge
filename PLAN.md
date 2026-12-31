@@ -1,6 +1,7 @@
 # The plan
 
-**Version 2, 2026-12-31.** The owner has approved the sixteen changes that the research asked for, and they are worked in.
+**Version 2.1, 2026-12-31.** The owner has approved the sixteen changes that the research asked for, and they are worked in. Version 2.1
+adds their requirements for the body: no stairs, but doors, finding its way, and lifting more than 2 kg.
 Numbers marked *proposed* are starting points, not measurements.
 
 ## The goal
@@ -12,7 +13,8 @@ Robotics counts as solved when a machine can be told a task in words, in a place
 3. says beforehand how likely it is to succeed, and is right about that.
 
 **The work it is for: household chores.** Dishes, laundry, sorting and cleaning, in rooms built for people. So the robot in the end
-has to fit where a person fits. The first chore is sorting clean cutlery, for reasons in the
+has to fit where a person fits: it opens doors, finds its way from room to room, and lifts more than 2 kg. It doesn't climb stairs.
+The first chore is sorting clean cutlery, for reasons in the
 [household report](research/reports/Household%20robot.md).
 
 Nobody can promise this. What the plan promises is that each step tests one real unknown, costs little, and tells us
@@ -25,7 +27,7 @@ Four numbers say how close we are, all measured in the real world:
 | Success on things it hasn't seen | Success on things it has seen can be memory |
 | Real minutes of practice for a new skill | Computed experience is cheap, real experience is not |
 | Predicted against actual success | A robot that knows when it will fail can be trusted |
-| Human interventions per hour | What it costs to have around |
+| Human help per hour of work: interventions, and minutes of steering | What it costs to have around. Paid robot cleaning today [needs all 60](research/research_notes/Household%20robot/24_doors_driving_lifting_tau.md#1-tau-robotics-people-already-pay-for-this) |
 
 ## First principles
 
@@ -95,7 +97,7 @@ Preparing the next one is fine: simulation, printing, and a person steering the 
 | 3 | **One touch.** The same joint goes down until it feels something, taps, and presses on a plate that measures force | Making and breaking contact | Peak and holding force fall inside the predicted range in 16 of 20 |
 | 4 | **One arm.** An SO-101 sorts cutlery into a tray and may skip a piece | Grasping and seeing | Real success over 50 tries is within 10 points of what the simulation said. [See below](#rung-4-in-detail) |
 | 5 | **Many tasks.** Two arms on a table: towels, socks, mixed small things. Unseen objects and places, told in words | Generalising | Set when rung 4 has passed |
-| 6 | **Another body.** The same system on a machine it has never controlled: first the arm with a locked joint, then a body on wheels with a lift | What transfers | Set when rung 5 has passed |
+| 6 | **Another body.** The same system on a machine it has never controlled: first the arm with a locked joint, then a body on wheels with a lift. [See below](#rung-6-in-detail) | What transfers | Set when rung 5 has passed |
 
 Position, rotation and outcome are always reported separately. Bonk fitted them together once, and position got worse than
 with the published values.
@@ -149,9 +151,20 @@ The plate reads about 2,500 times a second, because a hard hit can be over in 4 
 **It starts with a locked joint on the rung 4 arm**, which costs nothing. Three joints in turn, 20 tries each. The robot gets at most
 ten free movements to find out what has changed, then commits its odds. "I can't do this any more" is a valid answer.
 
-**Then a body that fits a home:** wheels, a lift and two arms, at most 55 cm wide. A walking body adds only stairs, and today it
-costs load, running time and a safe way to fail. We reopen that when an outside test shows one doing chores for weeks in
-ordinary homes, or when the home needs stairs climbed.
+**Before a body is bought, one shoulder is tested** on a bench: the motor of the arm we would buy, 3 kg at 60 cm, for an hour, with and
+without a spring. It can start as soon as rung 2 has passed. [How](docs/rung-2.md#the-shoulder-test).
+
+**Then a body that fits a home:** four wheels at the corners, a lift and two arms, about 55 cm wide and 45 to 50 kg heavy. The sums are in the
+[household report](research/reports/Household%20robot.md#what-the-three-requirements-cost). It adds one unknown at a time:
+
+| Step | What is new | Ours or borrowed |
+|---|---|---|
+| Drive | Finding its way between named places, with people and chairs in it, all doors open | Borrowed. We only test it |
+| Doors | Push or pull, felt through the arm's motors. Then doors that close by themselves | Ours: it is the touch skill of rung 3 with wheels |
+| Lift and carry | 3 kg in one hand, a laundry basket in both | Ours: odds and limits |
+| Chores | Everything together | A person steers first. Each job goes over to the robot when its sealed odds are good enough |
+
+**No walking body.** The home needs no stairs climbed, and legs cost load, running time and a safe way to fail.
 
 **When a rung fails** we write down which principle or model was wrong, change that, and predict again with new trials.
 If three rounds don't narrow the gap, we stop and rethink the approach, not the threshold.
@@ -217,4 +230,5 @@ humanoid. We reopen an item when an outside test shows it beating what we borrow
    owner decides before rung 1 is measured.
 2. The version of the arm's servos, 7.4 V or 12 V. It decides the servos of rung 2 and what the arm can lift.
 3. The rest of the equipment.
-4. Whether the home needs stairs climbed. It decides the last body, and nothing before it.
+4. The real doors and loads: the pull at each handle, clear widths, thresholds, and the heaviest thing to lift. They decide the weight
+   and the arms of the last body, and nothing before it. The numbers stay with the owner.
