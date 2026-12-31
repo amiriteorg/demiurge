@@ -1,27 +1,73 @@
-//! `demiurge-engine rung0 STEP` prints the answers of rung 0 as lines of "name<tab>value".
-//! The cases are in rungs/0-ruler/PREDICTION.md.
+//! `demiurge-engine rung0 ROUND STEP` prints the answers of rung 0 as lines of "name<tab>value".
+//! The cases are in rungs/0-ruler/PREDICTION.md and PREDICTION-2.md.
 
 use demiurge_engine::{bounce::Bounce, pendulum::Pendulum, run, slide::Slide};
 
 const G: f64 = 9.81;
 
+/// Lengths in m, masses in kg, angles in degrees, speeds in m/s.
+struct Case {
+    rod: (f64, f64),
+    /// Mass, radius, distance from the hinge.
+    ball: (f64, f64, f64),
+    swings: [f64; 3],
+    fast: f64,
+    /// Friction in the hinge in N·m, and the angle it starts from.
+    drag: (f64, f64),
+    /// First speed, friction.
+    flat: (f64, f64),
+    /// Angle, friction, length.
+    slope: (f64, f64, f64),
+    /// Angle, friction.
+    hold: (f64, f64),
+    /// Height, speed after an impact over speed before it.
+    drop: (f64, f64),
+}
+
+const ROUNDS: [Case; 2] = [
+    Case {
+        rod: (0.05, 0.30),
+        ball: (0.2, 0.02, 0.25),
+        swings: [10.0, 90.0, 170.0],
+        fast: 90.0,
+        drag: (0.02, 60.0),
+        flat: (1.0, 0.30),
+        slope: (30.0, 0.25, 1.0),
+        hold: (10.0, 0.30),
+        drop: (0.5, 0.7),
+    },
+    Case {
+        rod: (0.08, 0.40),
+        ball: (0.35, 0.025, 0.33),
+        swings: [45.0, 120.0, 160.0],
+        fast: 120.0,
+        drag: (0.06, 75.0),
+        flat: (1.6, 0.22),
+        slope: (25.0, 0.35, 0.7),
+        hold: (15.0, 0.35),
+        drop: (0.8, 0.6),
+    },
+];
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
-    match (args.get(1).map(String::as_str), args.get(2).and_then(|s| s.parse::<f64>().ok())) {
-        (Some("rung0"), Some(dt)) if dt > 0.0 => rung0(dt),
+    let case = args.get(2).and_then(|s| s.parse::<usize>().ok()).and_then(|n| ROUNDS.get(n.wrapping_sub(1)));
+    let step = args.get(3).and_then(|s| s.parse::<f64>().ok()).filter(|dt| *dt > 0.0);
+    match (args.get(1).map(String::as_str), case, step) {
+        (Some("rung0"), Some(c), Some(dt)) => rung0(c, dt),
         _ => {
-            eprintln!("usage: demiurge-engine rung0 STEP_IN_SECONDS");
+            eprintln!("usage: demiurge-engine rung0 ROUND STEP_IN_SECONDS");
             std::process::exit(2);
         }
     }
 }
 
-fn rung0(dt: f64) {
-    let (rod_m, rod_l, ball_m, ball_r, ball_at) = (0.05, 0.30, 0.2, 0.02, 0.25_f64);
+fn rung0(c: &Case, dt: f64) {
+    let ((rod_m, rod_l), (ball_m, ball_r, ball_at)) = (c.rod, c.ball);
     let inertia = rod_m * rod_l * rod_l / 3.0 + ball_m * (0.4 * ball_r * ball_r + ball_at * ball_at);
     let pull = G * (rod_m * rod_l / 2.0 + ball_m * ball_at);
 
-    for deg in [10.0_f64, 90.0, 170.0] {
+    for deg in c.swings {
         // Let go at rest, it is back after two stops.
         let start = deg.to_radians();
         let (mut stops, mut back, mut fastest) = (0, 0.0, 0.0_f64);
@@ -34,48 +80,53 @@ fn rung0(dt: f64) {
             stops < 2
         });
         println!("pendulum {deg}°: period, s\t{back}");
-        if deg == 90.0 {
-            println!("pendulum 90°: speed at the bottom, rad/s\t{fastest}");
+        if deg == c.fast {
+            println!("pendulum {deg}°: speed at the bottom, rad/s\t{fastest}");
         }
     }
 
-    let start = 60.0_f64.to_radians();
+    let (drag, from) = c.drag;
+    let start = from.to_radians();
     let mut stops = 0;
-    run(&mut Pendulum::new(inertia, pull, 0.02, start), &mut vec![start, 0.0], dt, 10.0, &mut |m| {
+    run(&mut Pendulum::new(inertia, pull, drag, start), &mut vec![start, 0.0], dt, 10.0, &mut |m| {
         if m.alarm.is_some() {
             stops += 1;
-            println!("pendulum with drag from 60°: turning point {stops}, °\t{}", m.y[0].abs().to_degrees());
+            println!("pendulum with drag from {from}°: turning point {stops}, °\t{}", m.y[0].abs().to_degrees());
         }
         stops < 3
     });
 
-    run(&mut Slide::new(G, 0.0, 0.30, 1.0), &mut vec![0.0, 1.0], dt, 5.0, &mut |m| {
+    let (speed, mu) = c.flat;
+    run(&mut Slide::new(G, 0.0, mu, speed), &mut vec![0.0, speed], dt, 5.0, &mut |m| {
         if m.alarm.is_some() {
             println!("flat slide: distance, m\t{}\nflat slide: time, s\t{}", m.y[0], m.t);
         }
         m.alarm.is_none()
     });
 
-    // The moment it passes 1 m lies between two steps; a straight line between them is close enough.
+    // The moment it reaches the end lies between two steps; a straight line between them is close enough.
+    let (deg, mu, length) = c.slope;
     let mut last = (0.0, 0.0, 0.0);
-    run(&mut Slide::new(G, 30.0_f64.to_radians(), 0.25, 0.0), &mut vec![0.0, 0.0], dt, 5.0, &mut |m| {
+    run(&mut Slide::new(G, deg.to_radians(), mu, 0.0), &mut vec![0.0, 0.0], dt, 5.0, &mut |m| {
         let now = (m.t, m.y[0], m.y[1]);
-        if now.1 >= 1.0 {
-            let part = (1.0 - last.1) / (now.1 - last.1);
-            println!("30° slope: time for 1 m, s\t{}", last.0 + part * (now.0 - last.0));
-            println!("30° slope: speed after 1 m, m/s\t{}", last.2 + part * (now.2 - last.2));
+        if now.1 >= length {
+            let part = (length - last.1) / (now.1 - last.1);
+            println!("{deg}° slope: time for {length} m, s\t{}", last.0 + part * (now.0 - last.0));
+            println!("{deg}° slope: speed after {length} m, m/s\t{}", last.2 + part * (now.2 - last.2));
             return false;
         }
         last = now;
         true
     });
 
+    let (deg, mu) = c.hold;
     let mut slid = vec![0.0, 0.0];
-    run(&mut Slide::new(G, 10.0_f64.to_radians(), 0.30, 0.0), &mut slid, dt, 10.0, &mut |_| true);
-    println!("extra: creep on a 10° slope in 10 s, mm\t{}", slid[0] * 1000.0);
+    run(&mut Slide::new(G, deg.to_radians(), mu, 0.0), &mut slid, dt, 10.0, &mut |_| true);
+    println!("extra: creep in 10 s, mm\t{}", slid[0] * 1000.0);
 
+    let (drop, bounciness) = c.drop;
     let (mut landings, mut height) = (0, 0.0_f64);
-    run(&mut Bounce::new(G, 0.7), &mut vec![0.5, 0.0], dt, 5.0, &mut |m| {
+    run(&mut Bounce::new(G, bounciness), &mut vec![drop, 0.0], dt, 5.0, &mut |m| {
         if m.alarm.is_some() {
             if landings > 0 {
                 println!("bounce {landings}: height afterwards, m\t{height}");
