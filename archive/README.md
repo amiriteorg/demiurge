@@ -10,6 +10,8 @@ read-only repository, so a normal clone doesn't download any of it. Every branch
 | `genos` | A two-legged robot in simulation: CAD, physics, trained motions | The last of the stacked pull requests #7 to #14, which contains all the others |
 | `genos-qdd` | A larger two-legged robot, another attempt | `main` |
 
+`genos` is private, so its link opens only for people with access.
+
 To look into one: `git submodule update --init archive/bonk`.
 
 Take lessons and measurements from here, not code.

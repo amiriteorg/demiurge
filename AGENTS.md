@@ -12,6 +12,7 @@
 - Change a threshold only with the owner's word, and never after seeing the result it judges.
 - Order nothing. Write the parts list and what it costs; the owner buys.
 - Scans, films and recordings of the owner's home stay on the owner's machines: no repository, no server.
+- This repository is public. Nothing goes in about the owner, their home, their servers or accounts.
 - No code from `archive/`. Its repositories are read-only; reopening one needs the owner's word.
 
 ## With the other projects

@@ -93,7 +93,7 @@ If three rounds don't narrow the gap, we stop and rethink the approach, not the 
 |---|---|---|
 | **Demiurge** | All of the robotics: the world, the machine, learning, and the score of prediction against reality | This plan |
 | **Hostile** | Running the work on the owner's machines | See Compute |
-| **Giteon** | Hosting the repository and letting agents into it | Private repositories on its server; agents tested in its lab; no builds, and a person opens the pull requests |
+| **Giteon** | Hosting the repository later | Not used yet: Demiurge is on GitHub for now, by the owner's decision |
 
 Bonk, Bonkbuild and Genos are [archived](archive/README.md). We take lessons and measurements from them, not code. Their
 tools still run, so Bonkbuild can draw a rig and Bonk can give a second opinion on a prediction.
@@ -101,6 +101,7 @@ tools still run, so Bonkbuild can draw a rig and Bonk can give a second opinion 
 ## Repositories
 
 - **`demiurge`** is the only one for now: the plan, the code, the predictions and the small measurements.
+- It is public, on GitHub.
 - A second one for data comes when real recordings outgrow Git, not before.
 - **Scans and films of the owner's home stay on the owner's machines.** They go into no repository and onto no server. A
   measurement is numbers only.
@@ -113,7 +114,7 @@ processor threads, without a GPU. One joint should need much less, though that i
 | Rung | Needs | Exists today | Missing |
 |---|---|---|---|
 | 0, 1 | One computer, minutes | The owner's Mac | Nothing |
-| 2, 3 | Many short runs with different seeds, each under an hour on 4 threads, and their results back | Hostile on `sentinel`: 4 processors, 16 GiB, 1 hour, one run at a time, the last 40 KiB of output | **Files out of a run.** No package has it yet; Hostile's agent will propose one to the owner. Then runs from our own image |
+| 2, 3 | Many short runs with different seeds, each under an hour on 4 threads, and their results back | Hostile on one of the owner's servers: 4 processors, 16 GiB, 1 hour, one run at a time, the last 40 KiB of output | **Files out of a run.** No package has it yet; Hostile's agent will propose one to the owner. Then runs from our own image |
 | 4 | Physics together with camera pictures | A laptop with an RTX 5070 Ti, not connected to Hostile | GPU machines in Hostile, which come late in its plan. Decide between that and renting once rung 3 gives numbers |
 | 5, 6 | Unknown | | Measure at rung 4 first |
 
@@ -128,7 +129,5 @@ only input, and writes one result folder that says which commit, seed and settin
 
 ## Open points
 
-1. The owner's word on this plan.
-2. Whether `demiurge` moves to Giteon now. Its agent calls that reasonable, with two gaps: nothing checks the server from
-   outside yet, and no person has reviewed its access control.
-3. Which hardware the owner has: motors, an arm, a 3D printer, a bench supply. No project has a record of any.
+1. The owner's word on this plan, after the research on motors, gears, automation, materials and manufacturing.
+2. Which hardware the owner has. There is a decent amount, but no list yet, and rungs 2 to 4 depend on it.
