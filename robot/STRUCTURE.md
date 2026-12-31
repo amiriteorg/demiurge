@@ -14,7 +14,7 @@
 | Arm stretched to 95 cm at 1.6 m | | 6.5 mm |
 | All guessed stiffnesses only half as good | 4.8 mm | 5.6 mm |
 
-It bends a little more because the upper arm is shorter and the forearm longer. The very first design, with plates instead of tubes, let the hand sink 7.0 mm.
+The parts of the arm have other lengths now, and the shoulder stands further from its column. The very first design, with plates instead of tubes, let the hand sink 7.0 mm.
 
 Not in these numbers: play in the worm gear. Each 0.1 mm of play between its teeth is 0.9 mm at the hand. The maker allows 0.04 to 0.14 mm.
 
