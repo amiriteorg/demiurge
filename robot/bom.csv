@@ -1,41 +1,53 @@
 group,part,used for,quantity,usd each,basis,kind,link
-motors,RobStride EL05,"4 steer the wheels, 2 drive the lifts, 6 in the wrists",12,80.00,read,bought,https://aifitlab.com
+motors,RobStride EL05,"2 drive the lifts, 6 in the wrists",8,80.00,read,bought,https://aifitlab.com
 motors,RobStride RS00,wheels,4,125.00,read,bought,https://aifitlab.com
-motors,RobStride RS06,shoulders and elbows,4,210.00,read,bought,https://aifitlab.com
+motors,RobStride RS02,shoulders,2,145.00,search,bought,https://aifitlab.com
+motors,RobStride RS06,elbows,2,210.00,read,bought,https://aifitlab.com
+motors,"Servo ST3215, 12 V, about 3 N·m",turn the wheels,4,19.90,read,bought,https://www.dfrobot.com/product-2962.html
+motors,Board that talks to the four servos,,1,4.99,read,bought,https://www.waveshare.com/bus-servo-adapter-a.htm
 motors,"Gear motor 25 mm, 1000 turns a minute, 12 V, with encoder",jaws,2,56.95,read,bought,https://www.pololu.com/product/4842
-motors,Small motor driver with CAN,jaws,2,25.00,guess,bought,
-power,"Battery 48 V 20 Ah, LiFePO4, with protection and papers",,1,300.00,guess,bought,https://www.walmart.com/ip/16049524311
-power,Charger,,1,40.00,guess,bought,
-power,RobStride power board,,1,150.00,read,bought,https://aifitlab.com
-power,"Converters to 5, 12 and 24 V",,1,60.00,guess,bought,
-power,"Stop button, contactor, fuses",,1,80.00,guess,bought,
+motors,Small computer board with CAN,"one in each hand, for jaws and pump",2,19.95,read,bought,https://www.adafruit.com/product/5724
+motors,Motor driver DRV8871,jaws,2,7.50,read,bought,https://www.adafruit.com/product/3190
+power,"Battery 48 V 20 Ah, LiFePO4, Bioenno BLF-4820A, 20.9 lb",,1,469.99,search,bought,https://www.bioennopower.com/products/48v-20ah-lfp-battery-black-pvc-pack-charger
+power,"Charger 58.4 V, 4 A",,1,50.00,guess,bought,
+power,"Contactor 48 V, 100 A",cut off by the emergency stops,1,59.47,read,bought,https://www.chiefenterprises.com/alev100-ea
+power,"Emergency stop button, 22 mm hole, 40 mm head",one in front and one behind,2,18.69,read,bought,https://www.zoro.com/dayton-emergency-stop-push-button-22-mm-1nc-red-30g257/i/G4982871/
+power,"Fuses, resistor against the first rush of current, terminals",instead of the maker's power board,1,30.00,guess,bought,
+power,"Converters to 5, 12 and 24 V",,1,50.00,guess,bought,
 power,"Cable, plugs, two cable chains",,1,140.00,guess,bought,
-computer,Jetson Orin Nano Super Developer Kit,,1,399.00,read,bought,https://cnx-software.com/2026/07/22/nvidia-increases-the-price-of-jetson-modules-and-devkits-by-up-to-101
-computer,Storage 512 GB,,1,60.00,guess,bought,
-computer,USB to CAN with 4 lines,,1,89.99,read,bought,https://openelab.com
-sensors,Depth camera Orbbec Gemini 335,on the top beam,1,264.00,search,bought,https://store.orbbec.com/products/gemini-335
-sensors,Small USB camera,in each hand,2,40.00,guess,bought,
+computer,"Mini PC, Intel N150, 16 GB, 512 GB",moves the robot. It is too weak to understand pictures,1,189.00,search,bought,https://www.bestbuy.com/product/geekom-air12-lite-mini-pc-intel-13th-alder-lake-n150-16gb-ddr4-ram-512gb-m-2-nvme-pcie-ssd-windows-11-pro-pre-installed-all-black/J3GW66828J
+computer,USB to CAN with 2 lines,,1,69.99,read,bought,https://www.waveshare.com/usb-can-fd.htm
+sensors,Depth camera Orbbec Gemini 335,under the lintel,1,264.00,search,bought,https://store.orbbec.com/products/gemini-335
+sensors,"Small USB camera, 5 megapixels",in each hand,2,29.99,read,bought,https://www.waveshare.com/ov5693-5mp-usb-camera-a.htm
 sensors,Laser scanner RPLIDAR C1,low in front,1,69.00,read,bought,https://www.dfrobot.com/product-2803.html
-sensors,Tilt and turn sensor (IMU),,1,25.00,guess,bought,
-lift,"Rail HGR15, 1.8 m, with 2 blocks HGH15CA",,2,90.00,guess,bought,https://www.ebay.com/itm/313397883152
+sensors,Tilt and turn sensor (IMU),,1,11.95,read,bought,https://www.adafruit.com/product/4438
+lift,"Rail HGR15, 1.72 m, with 2 blocks HGH15CA",,2,90.00,guess,bought,https://www.ebay.com/itm/313397883152
 lift,"Spring balancer TECNA 9323, 6 to 8 kg, 2 m",,2,177.00,read,bought,https://wsiweld.com/?p=18861
 lift,"Brake SWB-03, 24 V, 2 N·m, holds without power",,2,32.67,search,bought,https://www.omc-stepperonline.com/dc-electromagnetic-brake-24v-2-0nm-283oz-in-for-nema-23-24-stepper-motor-swb-03
-lift,"Belt 5M, 15 mm wide, 4 m, with two pulleys and clamps",,2,65.00,guess,bought,
-lift,"Aluminium tube 80 x 40 x 3, 1.8 m",columns,2,60.00,guess,cut,https://www.zoro.com/online-metal-supply-1-12-in-x-3-in-x-18-in-wall-x-72-inches-6061-t6-aluminum-rectangle-tube-61rectbh15w3t0125l721/i/G723054035/
+lift,"Belt 5M, 15 mm wide, 4 m, with two pulleys and clamps",,2,65.00,guess,bought,https://acorn-ind.co.uk/p/5m-15-hf-contitech
+lift,"Aluminium tube 80 x 40 x 3, 1.72 m",columns,2,60.00,guess,cut,https://www.zoro.com/online-metal-supply-1-12-in-x-3-in-x-18-in-wall-x-72-inches-6061-t6-aluminum-rectangle-tube-61rectbh15w3t0125l721/i/G723054035/
 arms,"Aluminium tube 60 x 40 x 2, 1 m",upper arm and forearm,2,54.00,search,cut,https://ie.rs-online.com/web/p/metal-tubes/1368757
 arms,Worm wheel KHK AG1.5-30R1,bends the wrist,2,96.49,read,bought,https://catalog.khkgears.us/viewitems/worm-gears/worm-wheels-ag
 arms,Worm KHK SWG1.5-R1,bends the wrist,2,69.93,read,bought,https://catalog.khkgears.us/viewitems/worm-gears/ground-worms-swg
 arms,Ball bearing 61808,shoulders,4,10.95,search,bought,https://www.zoro.com/tritan-radial-ball-bearing-ps-40mm-61808-2rs-61808-2rs-prx/i/G2098236/
-arms,"Ball bearings 61806 and 61805, small ones for worms and wheel forks",,1,130.00,guess,bought,
+arms,Ball bearing 61806,elbows and wheel forks,8,6.45,search,bought,https://www.zoro.com/tritan-radial-ball-bearing-ps-30mm-61806-2rs-61806-2rs-prx/i/G2727658/
+arms,"Ball bearings 61805, 61807, small ones for the worms",,1,70.00,guess,bought,
 arms,"Screw Tr8 x 2, left and right thread, with 2 nuts",jaws,2,88.88,read,bought,https://vxb.com/products/8mm-lead-screw-200mm-length-bi-directional-with-2
 arms,"Rods 6 mm, sliding bushes, soft pads",jaws,2,25.00,guess,bought,
-base,"Wheel 125 mm, hard rubber, ball bearing",,4,20.00,guess,bought,https://fallshaw.com.au/products/quq125g
-base,"Plates 3 and 4 mm aluminium, cut and partly bent, about 8 kg","base, lift slides, arm ends, wheel forks, top beam",1,450.00,guess,cut,https://sendcutsend.com/materials/5052-aluminum/
-base,"Steel plate 340 x 240 x 7 mm, cut",ballast,1,45.00,guess,cut,
-printed,"PETG, about 4 kg",covers and hand housings,4,22.00,guess,printed,
+base,"Inline skate wheels 125 mm, 85A, set of 6",4 used,1,98.95,search,bought,https://www.dickssportinggoods.com/p/rollerblade-hydrogen-125mm-85a-wheels-6-pack-24rolmhydrgn125mmils/24rolmhydrgn125mmils
+base,"Plates 3 to 10 mm aluminium, cut and partly bent, about 8 kg","base, slides, arm ends, wheel forks, lintel posts",1,450.00,guess,cut,https://sendcutsend.com/materials/5052-aluminum/
+printed,"PETG, 1 kg: three black, two white, one cyan","housings, base shell, ducts, vaults, beam, lintel",6,17.69,search,printed,https://www.3djake.com/bambu-lab/petg-matte-white-2
 small,"Screws, rivets, inserts, glue, grease",,1,120.00,guess,bought,
-form,"PETG matt, two chalk white and one grey, 1 kg each",walls and vault,3,17.69,search,printed,https://www.3djake.com/bambu-lab/petg-matte-white-2
-form,"LED strip, warm white, 1.5 m, with diffuser and dimmer",the light,1,15.00,guess,bought,
-form,"Matt spray paint, chalk white and black","columns, arm tubes",3,10.00,guess,bought,
-form,"Small screws and inserts for the covers",,1,10.00,guess,bought,
-form,"Buzzer, because a light can be out of sight",,1,5.00,guess,bought,
+suction,"Vacuum pump 12 V, 54 kPa at best, 9 to 15 litres a minute",,1,25.50,read,bought,https://www.sparkfun.com/vacuum-pump-12v.html
+suction,"Bellows cup 12 mm, silicone, FIPA",in one finger of the right hand,1,7.75,read,bought,https://www.zoro.com/i/G912106811/
+suction,Small air valve 6 V,"one to suck, one to let go",2,2.95,read,bought,https://www.adafruit.com/product/4663
+suction,Vacuum sensor MPRLS,feels whether something sticks,1,29.95,read,bought,https://www.adafruit.com/product/3965
+suction,Motor driver DRV8871,pump,1,7.50,read,bought,https://www.adafruit.com/product/3190
+suction,"Silicone hose, bore 3 mm, 1 m",through the right arm,4,2.50,read,bought,https://www.adafruit.com/product/4661
+suction,"Check valve, filter, lining for the pump's box",,1,10.00,guess,bought,
+form,"LED strip, 1 m, with diffuser and dimmer",under the lintel,1,15.00,guess,bought,
+form,"Matt spray paint, white and black","columns, arm tubes",3,10.00,guess,bought,
+form,"White brush strip, 1.6 m",closes the slit beside each rail,2,6.00,guess,bought,
+form,"Speaker 3 W, 77 mm",the warning,1,1.95,read,bought,https://www.adafruit.com/product/1314
+form,Amplifier for it,,1,5.95,read,bought,https://www.adafruit.com/product/3006
+form,Small screws and inserts for the covers,,1,10.00,guess,bought,
