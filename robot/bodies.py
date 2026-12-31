@@ -156,7 +156,7 @@ class Ours(Common):
             bias[[0, 6]] -= D.BALANCE
             d.ctrl[self.arm_act] = self.now + bias / m.actuator_gainprm[self.arm_act, 0]  # the motors carry the known weight, as far as their limits go
             for s in SIDES:
-                self.jaw_now[s] += np.clip(self.jaw[s] - self.jaw_now[s], -0.05 * dt, 0.05 * dt)
+                self.jaw_now[s] += np.clip(self.jaw[s] - self.jaw_now[s], -D.JAW_SPEED * dt, D.JAW_SPEED * dt)
                 d.ctrl[self.act[f"{s}-finger-a"]] = d.ctrl[self.act[f"{s}-finger-b"]] = self.jaw_now[s]
         elif d.time - self.cut > 0.030:  # the brake has closed
             for s in SIDES:

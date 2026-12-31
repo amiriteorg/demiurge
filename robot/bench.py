@@ -254,7 +254,7 @@ def pull(kind, half):
     r.place(0, 0, 0)
     r.run(1)
     body, a = r.m.site("right-grip").bodyid[0], r.grip("right")
-    slid60 = tips = skids = None
+    slid60 = tips = skids = gave = None
     look = Wheels(r)
     for i in range(round(40 / r.dt)):
         force = 8 * i * r.dt
@@ -264,6 +264,8 @@ def pull(kind, half):
         r.step()
         if slid60 is None and force >= 60:
             slid60 = float(np.linalg.norm(r.grip("right") - a)), float(np.linalg.norm(r.at()[:2])), r.lean()
+        if gave is None and np.linalg.norm(r.grip("right") - a) > .05:
+            gave = force
         if skids is None and abs(r.at()[2]) > radians(2):
             skids = force
         if look(r) and look.lifted >= 2:
@@ -271,7 +273,7 @@ def pull(kind, half):
             break
         if r.lean() > 5 or np.linalg.norm(r.at()[:2]) > .5:
             break
-    return {"8 pull at 1 m": dict(ok=bool(slid60 and (tips or force) >= 90), tips_at_N=tips, base_skids_round_at_N=skids, hand_gave_way_mm_at_60N=1000 * slid60[0] if slid60 else None, base_slid_mm_at_60N=1000 * slid60[1] if slid60 else None, ended_at_N=force)}
+    return {"8 pull at 1 m": dict(ok=bool((tips or force) >= 90 and (gave or force) >= 60), tips_at_N=tips, hand_gave_way_5_cm_at_N=gave, base_skids_round_at_N=skids, hand_gave_way_mm_at_60N=1000 * slid60[0] if slid60 else None, base_slid_mm_at_60N=1000 * slid60[1] if slid60 else None, ended_at_N=force)}
 
 
 def hinged(kind, half, need=60.0):

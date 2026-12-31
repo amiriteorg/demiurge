@@ -44,7 +44,8 @@ UPPER, FORE = 0.40, 0.35  # shoulder to elbow, elbow to wrist
 DROP = 0.07  # the wrist's bending axis lies so far below the middle of the upper arm; the forearm passes above the upper arm
 GRIP = 0.21  # from that axis to the middle of the grip
 OPEN = 0.055  # how far each jaw goes from the middle
-WORM = dict(ratio=30, good=0.45, wheel=0.045, worm=0.025)  # good: share of the motor's work that arrives (guess, for one start and grease)
+JAW_SPEED = 0.03  # m/s, each jaw: a Tr8 x 2 screw at 900 turns a minute
+WORM = dict(ratio=30, good=0.36, wheel=0.045, worm=0.025)  # good: share of the motor's work that arrives (computed in structure.py for a friction of 0.10, a guess)
 
 # joint: motor, range, stiffness and damping of the position loop, armature (guess), what the joint gives for seconds
 JOINTS = {
@@ -60,7 +61,7 @@ SIDES = {"left": 1, "right": -1}
 # --- what it weighs: (part, kg, how many, where the number comes from) -----------------------------------------------------------------------------
 MASS = {
     "base": [
-        ("frame: two plates, posts, sides", 5.0, 1, "computed from cut aluminium sheet, 3 and 4 mm"),
+        ("frame: two cut plates 4.2, posts 0.4, printed shell 1.8", 6.4, 1, "computed by cad.py, posts a guess"),
         ("battery 48 V 20 Ah, LiFePO4", 9.5, 1, "guess: packs on sale give 6 to 16 kg"),
         ("computer, power board, wiring, stop button", 2.5, 1, "guess"),
         ("lift motor", 0.242, 2, "maker"),
@@ -84,13 +85,13 @@ MASS = {
         ("shoulder motor RS06", 0.621, 2, "maker"),
         ("2 blocks, plate, bracket, bearings", 1.18, 2, "computed from cut plates; bearings from lists"),
     ],
-    "upper": [("2 plates 3 mm, printed core, elbow seat", 0.77, 2, "computed")],
+    "upper": [("tube 60 x 40 x 2, end plates with bearing seats", 0.77, 2, "computed")],
     "fore": [
         ("elbow motor RS02", 0.405, 2, "maker"),
         ("wrist motor EL05", 0.242, 2, "maker"),
-        ("2 plates 3 mm, printed core, bearings, wires", 0.86, 2, "computed"),
+        ("tube 60 x 40 x 2, end plates, bearings, wires", 0.86, 2, "computed"),
     ],
-    "yoke": [("bending motor EL05", 0.242, 2, "maker"), ("worm, worm wheel, plates, bearings", 0.38, 2, "guess")],
+    "yoke": [("bending motor EL05", 0.242, 2, "maker"), ("worm 0.12, worm wheel 0.22, plates, bearings", 0.55, 2, "gears from the maker, rest guess")],
     "hand": [("fork, turning motor EL05, collar", 0.352, 2, "maker, rest guess")],
     "palm": [("screw, rods, gear motor, printed housing", 0.47, 2, "guess")],
     "finger": [("jaw with soft pad", 0.055, 4, "guess")],
@@ -193,7 +194,7 @@ def arm(s):
           <body name="{s}-yoke" pos="{FORE} 0 0">{J("yaw", "0 0 1")}
             {rod(me, (0, 0, .006), (0, 0, .020), .032, .06, GREY)}
             {rod(me, (-.035, 0, -.040), (-.035, 0, .004), .023, .242, DARK)}
-            {box(me, (-.053, -.034, -.095), (.020, .034, -.045), .32, GREY)}
+            {box(me, (-.053, -.034, -.095), (.020, .034, -.045), one("yoke") - .302, GREY)}
             <body name="{s}-hand" pos="0 0 {-DROP}">{J("bend", "0 -1 0")}
               {box(me, (-.012, -.041, -.016), (.062, -.035, .016), .035, GREY)}
               {box(me, (-.012, .035, -.016), (.062, .041, .016), .035, GREY)}
@@ -232,7 +233,7 @@ def parts():
         box("own-seen", (-.20, -.13, .050), (.02, .13, .175), 9.5, DARK),  # battery, a little to the back
         box("own-seen", (.03, -.10, .080), (.17, .10, .160), 2.5, GREY),  # computer and power
         box("own-seen", (-.17, -.12, B["low"]), (.17, .12, .047), MASS["base"][5][1], DARK),  # steel, 7 mm
-        box("own-seen", (-h + .01, -h + .05, .060), (h - .01, h - .05, .185), 5.0, WHITE),  # frame
+        box("own-seen", (-h + .01, -h + .05, .060), (h - .01, h - .05, .185), MASS["base"][0][1], WHITE),  # frame
         box("own-seen", (-.12, -.25, .080), (-.03, .25, .140), 2 * (.242 + .55), DARK),  # lift motors and brakes
         box("own-seen", (-h + .006, -h + k + .006, B["high"]), (h - .006, h - k - .006, B["high"] + .003), 0, DARK),  # a mat on top
         box("own-body", (C["x"] - C["deep"] / 2 - .010, -C["y"] + C["wide"] / 2, C["high"] - .075), (C["x"] - C["deep"] / 2 + .030, C["y"] - C["wide"] / 2, C["high"]), .90, WHITE),
