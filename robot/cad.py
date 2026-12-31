@@ -6,7 +6,7 @@ First shapes, not ready to order: bolt patterns of the motors, bends, tolerances
 (boxes and cylinders) in the folded posture, with the real tubes and plates only in the part files. Millimetres.
 """
 
-from math import cos, sin
+from datetime import datetime
 from pathlib import Path
 
 import mujoco
@@ -16,6 +16,7 @@ from build123d import Align, Axis, Box, Color, Compound, Cylinder, Location, Pla
 import design as D
 
 OUT = Path(__file__).resolve().parent / "cad"
+WHEN = datetime(2026, 12, 31)  # written into the files, always the same, so that they only change when a shape does
 MIN = (Align.CENTER, Align.CENTER, Align.MIN)
 hole = lambda x, y, d, h=100: Pos(x, y, 0) * Cylinder(d / 2, h)
 grid = lambda xs, ys: [(x, y) for x in xs for y in ys]
@@ -200,11 +201,11 @@ def main():
             kg = p.volume / 1e9 * (7850 if name == "ballast" else 2700 if kind == "cut" else 1270)
             print(f"{kind:8}{name:22}x{many}  {size.X:6.0f} x {size.Y:4.0f} x {size.Z:4.0f} mm  {kg:5.2f} kg each{'' if fits else '  TOO BIG for the printer'}")
             p.label = name
-            export_step(p, str(OUT / f"{name}.step"))
+            export_step(p, str(OUT / f"{name}.step"), timestamp=WHEN)
     robot = whole()
     size = robot.bounding_box().size
     print(f"whole robot, folded: {size.X:.0f} x {size.Y:.0f} x {size.Z:.0f} mm, {len(robot.solids())} solids")
-    export_step(robot, str(OUT / "robot.step"))
+    export_step(robot, str(OUT / "robot.step"), timestamp=WHEN)
     print("wrong: " + ", ".join(bad) if bad else "all parts are valid solids, and every printed one fits a 256 mm cube")
 
 
