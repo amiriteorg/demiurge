@@ -18,7 +18,9 @@ already has a 7.4 V arm, this rig uses 7.4 V servos instead.
 
 The seller says, and we don't believe it until measured: 30 kg·cm (2.9 N·m) when stopped, 10 kg·cm (1.0 N·m) rated, 0.088°
 steps in its position sensor, at most 0.5° of play in the gears, 1 Ω and 2.7 A when stopped. The last two don't fit
-together: 12 V over 1 Ω is 12 A. Either the servo limits its current or one figure is wrong, so we measure the resistance.
+together: 12 V over 1 Ω is 12 A. The open project
+[BAM](https://github.com/Rhoban/bam) has published fits of this very servo, and they give about 4 Ω. So the 1 Ω is probably
+wrong, and we measure it.
 
 A motor without gears would show force more cleanly. It costs about twice as much, is weak, and the SO-101 doesn't use one.
 
