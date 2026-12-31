@@ -26,16 +26,16 @@ Not in these numbers: play in the worm gear. Each 0.1 mm of play between its tee
 | Part | Load | It may have | Factor |
 |---|---|---|---|
 | **Worm wheel** AG1.5-30R1, standing still | 17 N·m | 20.8 ([maker](https://khkgears.us/media/dzccwecq/catalog-2025-worm-gears.pdf), slow turning) | **1.2** |
-| **Shoulder bearing** 61808 | 3,490 N | 4,200 (shop listing) | **1.2** |
-| Elbow bearing 61806 | 1,800 N | 2,900 (from memory) | 1.6 |
-| Rail blocks, tilting sideways | 52 N·m each | 120 (from memory) | 2.3 |
-| Belt, arm and 5 kg, balancer broken | 159 N | 600 (from memory) | 3.8 |
-| Upper arm tube | 21 MPa | 240 | 11.7 |
+| **Shoulder bearing** 61808 | 3,550 N | 4,200 (shop listing) | **1.2** |
+| Elbow bearing 61806 | 1,810 N | 2,900 (from memory) | 1.6 |
+| Rail blocks, tilting sideways | 53 N·m each | 120 (from memory) | 2.3 |
+| Belt, arm and 5 kg, balancer broken | 162 N | 600 (from memory) | 3.7 |
+| Upper arm tube | 21 MPa | 240 | 11.5 |
 | Column | 8 MPa | 240 | 29 |
 
-With 3 kg at 60 cm, which is what we do ask, the shoulder bearing has a factor of 4 and the turning worm wheel 1.9.
+With 3 kg at 60 cm, which is what we do ask, the shoulder bearing has a factor of 3.9 and the turning worm wheel 1.9.
 
-**The brake at the lift** holds arm and 3 kg eight times over while the balancer works, and 1.5 times over if the balancer's cable breaks.
+**The brake at the lift** holds arm and 3 kg eight times over while the balancer works, and 1.4 times over if the balancer's cable breaks.
 
 ## Does the worm gear really lock?
 
@@ -55,10 +55,10 @@ The robot must move gently when its arms are high, or wait a moment before it gr
 | Base without battery and steel plate | **19.5** |
 | Battery | 9.5 (guess) |
 | One column with rail and belt, two of these | 6.3 |
-| One arm with its slide, two of these | 5.8 |
+| One arm with its slide, two of these | 6.0 |
 | Steel plate | 4.5 |
 | Top beam | 0.9 |
-| **Everything** | **58.7** |
+| **Everything** | **59.1** |
 
 Both limits hold (20 and 60 kg), but narrowly, and a good part of the weights is estimated. A heavier battery alone could break the second one: packs of this size on sale weigh 6 to 16 kg.
 

@@ -247,7 +247,7 @@ def rest(r, ways):
 
 
 def pull(kind, half):
-    """A level pull forward at the right hand, 1.0 m high and 60 cm ahead of the shoulder, growing by 8 N a second until two wheels lift."""
+    """A level pull forward at the right hand, 1.0 m high and 60 cm ahead of the shoulder, growing by 8 N a second until it falls (leans by 5 degrees)."""
     r = KINDS[kind](half=half)
     ways = rest(r, ahead(r, .60, 1.0, sides=("right",)))
     r.pose(ways, now=True)
@@ -268,12 +268,11 @@ def pull(kind, half):
             gave = force
         if skids is None and abs(r.at()[2]) > radians(2):
             skids = force
-        if look(r) and look.lifted >= 2:
+        if look(r) and look.lifted >= 2 and tips is None:
             tips = force
-            break
         if r.lean() > 5 or np.linalg.norm(r.at()[:2]) > .5:
             break
-    return {"8 pull at 1 m": dict(ok=bool((tips or force) >= 90 and (gave or force) >= 60), tips_at_N=tips, hand_gave_way_5_cm_at_N=gave, base_skids_round_at_N=skids, hand_gave_way_mm_at_60N=1000 * slid60[0] if slid60 else None, base_slid_mm_at_60N=1000 * slid60[1] if slid60 else None, ended_at_N=force)}
+    return {"8 pull at 1 m": dict(ok=bool((tips or force) >= 90 and (gave or force) >= 60), two_wheels_lift_at_N=tips, falls_at_N=force if r.lean() > 5 else None, hand_gave_way_5_cm_at_N=gave, base_skids_round_at_N=skids, hand_gave_way_mm_at_60N=1000 * slid60[0] if slid60 else None, base_slid_mm_at_60N=1000 * slid60[1] if slid60 else None)}
 
 
 def hinged(kind, half, need=60.0):

@@ -34,7 +34,7 @@ WHEEL = dict(radius=0.0625, width=0.035, at=0.195, speed=0.6)  # at: the pivots,
 COLUMN = dict(x=-0.075, y=0.20, deep=0.080, wide=0.040, wall=0.003, low=0.05, high=1.84)
 RAIL = dict(high=0.015, wide=0.015, total=0.028, blocks=0.10, block=0.0614)  # HGR15: rail, rail with block, distance of the two blocks, length of one
 LIFT = dict(low=0.29, high=1.905, speed=0.35, pulley=0.0159, press=120.0, drag=8.0)  # of the middle of the upper arm; press: N, the most the motor adds; drag: guess
-BALANCE = 7.2 * 9.81  # N, what the bought spring balancer pulls up with: the arm and half of 3 kg
+BALANCE = 7.5 * 9.81  # N, what the bought spring balancer pulls up with: the arm and half of 3 kg
 BRAKE = 2.0 / LIFT["pulley"]  # N at the belt: a 2 N·m brake that holds when it has no current
 SHOULDER = dict(x=0.05, y=0.20)
 RAISE = 0.155  # the middle of the two blocks is so far below the middle of the upper arm
@@ -50,7 +50,7 @@ WORM = dict(ratio=30, good=0.36, wheel=0.045, worm=0.025)  # good: share of the 
 # joint: motor, range, stiffness and damping of the position loop, armature (guess), what the joint gives for seconds
 JOINTS = {
     "shoulder": dict(motor="RS06", range=(-2.35, 2.35), kp=900, kv=60, armature=0.020, most=30.0),
-    "elbow": dict(motor="RS02", range=(-2.80, 2.80), kp=600, kv=35, armature=0.015, most=15.0),
+    "elbow": dict(motor="RS06", range=(-2.80, 2.80), kp=600, kv=35, armature=0.020, most=30.0),
     "yaw": dict(motor="EL05", range=(-3.00, 3.00), kp=120, kv=5, armature=0.005, most=5.0),
     "bend": dict(motor="EL05", range=(-1.75, 0.70), kp=900, kv=40, armature=0.050, most=20.0),  # through the worm gear; 0 is level, up is positive
     "roll": dict(motor="EL05", range=(-3.10, 3.10), kp=80, kv=3, armature=0.005, most=5.0),
@@ -87,7 +87,7 @@ MASS = {
     ],
     "upper": [("tube 60 x 40 x 2, end plates with bearing seats", 0.77, 2, "computed")],
     "fore": [
-        ("elbow motor RS02", 0.405, 2, "maker"),
+        ("elbow motor RS06", 0.621, 2, "maker"),
         ("wrist motor EL05", 0.242, 2, "maker"),
         ("tube 60 x 40 x 2, end plates, bearings, wires", 0.86, 2, "computed"),
     ],
@@ -188,8 +188,8 @@ def arm(s):
         {box(up, (0, -.033, -t), (UPPER, .033, t), one("upper") * .58, WHITE)}
         {rod(up, (UPPER, 0, -t), (UPPER, 0, t), .040, one("upper") * .20, WHITE)}
         <body name="{s}-fore" pos="{UPPER} 0 0">{J("elbow", "0 0 1")}
-          {rod(me, (0, 0, .023), (0, 0, .073), .042, .405 + one("fore") * .12, DARK)}
-          {box(me, (.010, -.030, .026), (FORE, .030, .070), one("fore") * .36, WHITE)}
+          {rod(me, (0, 0, .023), (0, 0, .073), .044, .621 + one("fore") * .10, DARK)}
+          {box(me, (.010, -.030, .026), (FORE, .030, .070), one("fore") * .31, WHITE)}
           {rod(me, (FORE, 0, .023), (FORE, 0, .073), .032, .242 + one("fore") * .09, DARK)}
           <body name="{s}-yoke" pos="{FORE} 0 0">{J("yaw", "0 0 1")}
             {rod(me, (0, 0, .006), (0, 0, .020), .032, .06, GREY)}

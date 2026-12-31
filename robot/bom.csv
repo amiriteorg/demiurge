@@ -1,8 +1,7 @@
 group,part,used for,quantity,usd each,basis,kind,link
 motors,RobStride EL05,"4 steer the wheels, 2 drive the lifts, 6 in the wrists",12,80.00,read,bought,https://aifitlab.com
 motors,RobStride RS00,wheels,4,125.00,read,bought,https://aifitlab.com
-motors,RobStride RS02,elbows,2,145.00,read,bought,https://aifitlab.com
-motors,RobStride RS06,shoulders,2,210.00,read,bought,https://aifitlab.com
+motors,RobStride RS06,shoulders and elbows,4,210.00,read,bought,https://aifitlab.com
 motors,"Gear motor 25 mm, 1000 turns a minute, 12 V, with encoder",jaws,2,56.95,read,bought,https://www.pololu.com/product/4842
 motors,Small motor driver with CAN,jaws,2,25.00,guess,bought,
 power,"Battery 48 V 20 Ah, LiFePO4, with protection and papers",,1,300.00,guess,bought,https://www.walmart.com/ip/16049524311

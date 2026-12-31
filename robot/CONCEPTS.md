@@ -73,4 +73,5 @@ Added later on the same day. The numbers above were left as they were.
 - **The wrist bends through a worm gear** with a small EL05, not directly with a larger motor. A brake would close too late for the power cut test.
 - The hand is 21 cm long, not 19.5. The columns are 1.84 m high. The rails are HGR15, which are sturdier and cheap.
 - **"It sags about 1 mm" was wrong.** It left out the twist of a bent arm. The [structure sheet](STRUCTURE.md) has the full sum: 7 mm for the first links, 2.9 for the present ones.
-- An arm on its lift weighs 5.8 kg, not 4.5.
+- **The elbow got a stronger motor**, an RS06 in place of the RS02. In the first test the bent arm gave way at a pull of 54 N ([results](RESULTS.md)).
+- An arm on its lift weighs 6.0 kg, not 4.5.
