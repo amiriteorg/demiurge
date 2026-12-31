@@ -33,8 +33,8 @@ Four numbers say how close we are, all measured in the real world:
 
 ## Why start over
 
-The earlier Genos, a two-legged robot, went far in simulation in six days: walking, running, hopping, getting up. None of
-it was ever compared with a real part, and the simulator was wrong four times:
+Genos, a two-legged robot, went far in simulation in six days: walking, running, hopping, getting up. None of it was ever
+compared with a real part, and the simulator was wrong four times:
 
 | Fault | What it did |
 |---|---|
@@ -61,18 +61,28 @@ Preparing the next one in simulation is fine.
 | | The thing | The new unknown | Passes when (*proposed*) |
 |---|---|---|---|
 | 0 | **The ruler.** A pendulum, a sliding block and a bounce, computed only | Is our own arithmetic right? | Two independent engines agree with the exact formulas within 1 %, and halving the time step moves no answer by more than 0.1 % |
-| 1 | **One push.** A household object slides off a small ramp and across a table, filmed from above beside a tape measure | Friction | The 90 % range holds at least 16 of 20 new slides, and is no wider than ±25 % |
-| 2 | **One joint.** A geared servo with its own position sensor, a link, a known weight | The motor: torque, drag, delay, play | In 20 new motions with a weight it hasn't seen, the measured angle stays inside the predicted 90 % range in at least 16, and that range is no wider than ±2° |
+| 1 | **One slide.** An object slides off a small ramp and across a table, filmed from above beside a tape measure | Friction | See below |
+| 2 | **One joint.** A geared servo with its own position sensor, a link, a known weight | The motor: torque, drag, delay, play | In 20 new motions with a weight it hasn't seen, the measured angle stays inside the predicted 90 % range in at least 16, and that range is no wider than ±2°. [What to measure](docs/rung-2.md) |
 | 3 | **One touch.** The same joint taps and presses on a plate that measures force | Making and breaking contact | Peak and holding force fall inside the predicted range in 16 of 20 |
-| 4 | **One arm.** A small bought arm in a scanned room picks up a known object | Grasping and seeing | Real success over 50 tries is within 10 points of what the simulation said |
+| 4 | **One arm.** A small bought arm picks up a known object in a real room | Grasping and seeing | Real success over 50 tries is within 10 points of what the simulation said |
 | 5 | **Many tasks.** Unseen objects and places, told in words | Generalising | Set when rung 4 has passed |
 | 6 | **Another body.** The same system on a machine it has never controlled. Legs come back here | What transfers | Set when rung 5 has passed |
 
-Rung 2 uses the kind of servo that small arms are made of, so that what it teaches still holds at rung 4. A motor without
-gears would be better for learning about force, and costs about twice as much.
-
 Position, rotation and outcome are always reported separately. Bonk fitted them together once, and position got worse than
 with the published values.
+
+### Rung 1, in detail
+
+1. Practise with 10 slides from one height. They give the friction and how much the distance scatters.
+2. Set the width of the range from that scatter, and commit a prediction for **another** height, about double.
+3. Then make 20 slides from there. It passes if the 90 % range holds at least 16.
+
+**The height has to change.** From the same height, the average of the practice slides predicts the next ones without any
+physics. That average and the formula v²/2μg are scored beside the simulator. A block that only slides is the easy half,
+and the formula should do as well there. Then comes an object that turns or tips, where the simulator has to do better.
+
+Bonk's agent worked out what 16 of 20 is worth: a range that truly holds 90 % passes 96 % of the time, and one that holds
+only 70 % still passes 24 %. So one pass is good evidence, not proof.
 
 **When a rung fails** we write down which principle or model was wrong, change that, and predict again with new trials.
 If three rounds don't narrow the gap, we stop and rethink the approach, not the threshold.
@@ -81,27 +91,24 @@ If three rounds don't narrow the gap, we stop and rethink the approach, not the 
 
 | Project | Its part | Exists today |
 |---|---|---|
-| **Genos** | The machine and the gap: motors, links, gripper contact, learning, and the score of prediction against reality | This plan |
-| **Bonk** | The world: scanning a room, objects in it, a person driving a robot, recordings | Room export to MuJoCo; recordings in LeRobot's format; no real arm driven yet |
-| **Bonkbuild** | Choosing and drawing hardware for rungs 2 and 3 | Can probably draw the rig, not tried; nothing it designed has been built, and none of its motor figures are measured by us |
+| **Demiurge** | All of the robotics: the world, the machine, learning, and the score of prediction against reality | This plan |
 | **Hostile** | Running the work on the owner's machines | See Compute |
 | **Giteon** | Hosting the repository and letting agents into it | Private repositories on its server; agents tested in its lab; no builds, and a person opens the pull requests |
 
-Genos and Bonk share one thing: the format of a real measurement. It is written for rung 1, by both.
+Bonk, Bonkbuild and Genos are [archived](archive/README.md). We take lessons and measurements from them, not code. Their
+tools still run, so Bonkbuild can draw a rig and Bonk can give a second opinion on a prediction.
 
 ## Repositories
 
-- **`genos`** is the only one for now: the plan, the code, the predictions and the small measurements.
+- **`demiurge`** is the only one for now: the plan, the code, the predictions and the small measurements.
 - A second one for data comes when real recordings outgrow Git, not before.
-- **Scans and films of the owner's home stay on the owner's machines.** They go into no repository and onto no server.
-- The earlier work is archived and complete: `amiriteorg/genos-biped` and `amiriteorg/genos-qdd`. We take lessons from it,
-  not code.
+- **Scans and films of the owner's home stay on the owner's machines.** They go into no repository and onto no server. A
+  measurement is numbers only.
 
 ## Compute
 
-**Computing isn't what holds this up until about rung 4.** The archived robot had 18 joints and trained in 20 to 43 minutes
-on 8 to 12 processor threads, without a GPU. One joint should need much less, though that is an estimate. So nothing is
-rented now.
+**Computing isn't what holds this up until about rung 4.** Genos had 18 joints and trained in 20 to 43 minutes on 8 to 12
+processor threads, without a GPU. One joint should need much less, though that is an estimate. So nothing is rented now.
 
 | Rung | Needs | Exists today | Missing |
 |---|---|---|---|
@@ -122,9 +129,6 @@ only input, and writes one result folder that says which commit, seed and settin
 ## Open points
 
 1. The owner's word on this plan.
-2. Whether `genos` moves to Giteon now. Its agent calls that reasonable, with two gaps: nothing checks the server from
+2. Whether `demiurge` moves to Giteon now. Its agent calls that reasonable, with two gaps: nothing checks the server from
    outside yet, and no person has reviewed its access control.
 3. Which hardware the owner has: motors, an arm, a 3D printer, a bench supply. No project has a record of any.
-4. Rung 2's price. Bonkbuild guesses $50 to $110 for the whole rig, starting from a $19.90 servo. It needs to know what the
-   owner already has, and what exactly we want to measure.
-5. Giteon's and Hostile's plans describe a "Genos" for version control. This one is the robotics project.

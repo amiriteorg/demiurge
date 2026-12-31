@@ -1,0 +1,12 @@
+[submodule "archive/bonk"]
+	path = archive/bonk
+	url = https://github.com/amiriteorg/bonk.git
+[submodule "archive/bonkbuild"]
+	path = archive/bonkbuild
+	url = https://github.com/amiriteorg/bonkbuild.git
+[submodule "archive/genos"]
+	path = archive/genos
+	url = https://github.com/amiriteorg/genos.git
+[submodule "archive/genos-qdd"]
+	path = archive/genos-qdd
+	url = https://github.com/amiriteorg/genos-qdd.git
