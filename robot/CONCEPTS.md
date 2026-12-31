@@ -65,3 +65,12 @@ the arm can't press on a finger with its whole weight.
 
 - Much of the work turns out to be in deep bins or behind things. Then (a) with springs wins.
 - The bought balancer or the tall belt lift is loud or shaky in a real test.
+
+## What changed after this comparison
+
+Added later on the same day. The numbers above were left as they were.
+
+- **The wrist bends through a worm gear** with a small EL05, not directly with a larger motor. A brake would close too late for the power cut test.
+- The hand is 21 cm long, not 19.5. The columns are 1.84 m high. The rails are HGR15, which are sturdier and cheap.
+- **"It sags about 1 mm" was wrong.** It left out the twist of a bent arm. The [structure sheet](STRUCTURE.md) has the full sum: 7 mm for the first links, 2.9 for the present ones.
+- An arm on its lift weighs 5.8 kg, not 4.5.
