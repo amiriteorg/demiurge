@@ -1,0 +1,8 @@
+[package]
+name = "demiurge-engine"
+version = "0.1.0"
+edition = "2024"
+description = "A small physics engine that stops exactly when something happens"
+publish = false
+
+[dependencies]
