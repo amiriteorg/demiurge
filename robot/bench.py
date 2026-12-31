@@ -89,7 +89,7 @@ def basket(near):
     return solid((a, -.30, 0), (b, .30, .01)) + solid((a, -.30, 0), (a + .01, .30, .27)) + solid((b - .01, -.30, 0), (b, .30, .27)) + solid((a, -.30, 0), (b, -.29, .27)) + solid((a, .29, 0), (b, .30, .27))
 
 
-LEVEL = [turned(h, radians(d), r) for d in (0, 5, -5, -10, 10, -20, -30, 20, 30, 45) for h in np.radians((0, 20, -20, 40, -40)) for r in (0, pi / 2)]
+LEVEL = [turned(h, radians(d), r) for d in (0, 5, -5, -10, 10, 20, 30, 45) for h in np.radians((0, 20, -20, 40, -40)) for r in (0, pi / 2)]
 DOWN = [turned(h, radians(d), r) for d in (90, 80, 70, 60) for h in np.radians((0, 30, -30, 60, -60, 90, -90)) for r in (0, pi / 4, pi / 2, -pi / 4)]
 ANY = LEVEL + [turned(h, radians(d), r) for d in (60, 75, 90) for h in np.radians((0, 30, -30, 60, -60)) for r in (0, pi / 2)]
 
@@ -510,9 +510,9 @@ def sizes(kind, half):
     for g in range(m.ngeom):
         if not r.mine[m.geom_bodyid[g]] or not m.geom_contype[g]:
             continue
-        s = m.geom_size[g] if m.geom_type[g] == 6 else np.array([m.geom_size[g][0], m.geom_size[g][0], m.geom_size[g][1]])
+        s = m.geom_size[g] if m.geom_type[g] in (4, 6) else np.array([m.geom_size[g][0], m.geom_size[g][0], m.geom_size[g][1]])
         c = np.array([[a, b, e] for a in (-1, 1) for b in (-1, 1) for e in (-1, 1)]) * s
-        if m.geom_type[g] != 6:
+        if m.geom_type[g] not in (4, 6):
             a = np.linspace(0, 2 * pi, 24, endpoint=False)
             c = np.array([[s[0] * cos(t), s[0] * sin(t), e * s[2]] for t in a for e in (-1, 1)])
         pts.append(c @ d.geom_xmat[g].reshape(3, 3).T + d.geom_xpos[g])

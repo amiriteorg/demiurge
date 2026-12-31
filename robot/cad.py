@@ -11,7 +11,7 @@ from pathlib import Path
 
 import mujoco
 import numpy as np
-from build123d import Align, Axis, Box, Color, Compound, Cylinder, Plane, Polyline, Pos, Rot, chamfer, export_step, extrude, fillet, make_face
+from build123d import Align, Axis, Box, Color, Compound, Cylinder, Plane, Pos, Rot, chamfer, export_step, fillet
 
 import design as D
 
@@ -149,16 +149,6 @@ def jaw_with_ports():
     return p
 
 
-def steer_gear(teeth, wide=15, module=2.0, bore=8):
-    """A printed gear with straight-sided teeth. A first shape: the real one needs involutes."""
-    r, step = module * teeth / 2, 2 * np.pi / teeth
-    pts = []
-    for i in range(teeth):
-        for f, q in ((-.36, r - 1.2 * module), (-.13, r + module), (.13, r + module), (.36, r - 1.2 * module)):
-            pts.append((q * np.cos((i + f) * step), q * np.sin((i + f) * step)))
-    return drilled(extrude(make_face(Polyline(*pts, close=True)), wide), [(0, 0)], bore)
-
-
 def worm_housing():
     p = fillet(Box(73, 68, 50).edges().filter_by(Axis.Z), 5)
     p -= Rot(90, 0, 0) * Cylinder(25.5, 24)
@@ -257,7 +247,7 @@ CUT = {
 PRINTED = {
     "palm": (palm, 2), "jaw": (jaw, 3), "jaw-with-ports": (jaw_with_ports, 1), "worm-housing": (worm_housing, 2), "wrist-housing": (wrist_housing, 2), "balancer-foot": (balancer_foot, 2), "base-cover-quarter": (base_cover, 4), "camera-bracket": (camera_bracket, 1),
     "duct-piece": (duct_piece, 13), "duct-piece-with-stops": (lambda: duct_piece(True), 1), "vault": (vault, 2),  # the mirror picture for the other side
-    "beam-skin": (beam_skin, 1), "lintel-half": (lintel_half, 2), "steer-gear-18": (lambda: steer_gear(18), 4), "steer-gear-36": (lambda: steer_gear(36, bore=30), 4),
+    "beam-skin": (beam_skin, 1), "lintel-half": (lintel_half, 2),
 }
 
 

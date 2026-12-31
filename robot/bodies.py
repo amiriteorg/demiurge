@@ -41,7 +41,7 @@ class Common:
         self.v = np.zeros(3)
         self.limp = False
         self.act = {m.actuator(i).name: i for i in range(m.nu)}
-        self.wheel_geoms = [g for g in range(m.ngeom) if self.mine[m.geom_bodyid[g]] and m.body(m.geom_bodyid[g]).name.endswith("-wheel") and m.geom_type[g] == 5 and m.geom_contype[g]]
+        self.wheel_geoms = [g for g in range(m.ngeom) if self.mine[m.geom_bodyid[g]] and m.body(m.geom_bodyid[g]).name.endswith("-wheel") and m.geom_type[g] in (4, 5) and m.geom_contype[g]]
 
     def adr(self, joint):
         return self.m.joint(joint).qposadr[0]

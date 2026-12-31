@@ -32,16 +32,16 @@ MOTORS = {
 
 # --- the body --------------------------------------------------------------------------------------------------------------------------------------
 BASE = dict(half=0.26, corner=0.04, low=0.04, high=0.19)
-WHEEL = dict(radius=0.0625, width=0.035, at=0.195, speed=0.6)  # at: the pivots, forward and aside of the middle
-STEER = dict(gear=2.0, stall=2.94, rated=0.98, speed=4.71, drag=0.10)  # a Waveshare or Feetech ST3215 servo through printed gears, N·m and rad/s at the servo; drag: guess
+WHEEL = dict(radius=0.0625, width=0.024, at=0.195, speed=0.6)  # inline skate wheels with a round tread; at: the pivots, forward and aside of the middle
+STEER = dict(gear=1.0, stall=2.94, rated=0.98, speed=4.71, drag=0.10)  # an ST3215 servo, N·m and rad/s; drag: guess
 # the mark: 90 units wide, both beams 22 high, 10 between them, a pillar 24, the opening 42. The pillars alone are longer than in the mark
 UNIT = 0.366 / 90
 MARK = dict(half=45 * UNIT, opening=21 * UNIT, beam=22 * UNIT, gap=10 * UNIT, top=1.898)
 MARK["lintel"] = MARK["top"] - MARK["beam"]  # its lower edge
 MARK["head"] = MARK["lintel"] - MARK["gap"]  # the upper edge of beam and pillars
 COLUMN = dict(x=-0.075, y=MARK["half"] - 0.020, deep=0.080, wide=0.040, wall=0.003, low=0.05, high=MARK["head"] - 0.002)
-RAIL = dict(high=0.015, wide=0.015, total=0.028, blocks=0.094, block=0.0614)  # HGR15: rail, rail with block, distance of the two blocks, length of one
-LIFT = dict(low=0.29, high=1.856, speed=0.35, pulley=0.0159, press=120.0, drag=8.0)  # of the middle of the upper arm; press: N, the most the motor adds; drag: guess
+RAIL = dict(high=0.015, wide=0.015, total=0.028, blocks=0.064, block=0.0614)  # HGR15: rail, rail with block, distance of the two blocks, length of one
+LIFT = dict(low=0.294, high=1.89, speed=0.35, pulley=0.0159, press=120.0, drag=8.0)  # of the middle of the upper arm; press: N, the most the motor adds; drag: guess
 BALANCE = 7.5 * 9.81  # N, what the bought spring balancer pulls up with: the arm and half of 3 kg
 BRAKE = 2.0 / LIFT["pulley"]  # N at the belt: a 2 N·m brake that holds when it has no current
 SHOULDER = dict(x=0.085, y=0.222)  # so far out that the arm, folded back, passes the pillar with 6 mm to spare
@@ -52,7 +52,7 @@ WALL["piece"] = (MARK["head"] - WALL["low"]) / WALL["pieces"]
 VAULT = dict(x=-0.185, z=0.295, radius=0.075, outer=MARK["half"], balancer=(MARK["opening"] + MARK["half"]) / 2)  # half a circle seen from the side; balancer: how far aside its middle is
 LIGHT = dict(inset=0.010, wide=0.008, high=0.006)  # a strip all round under the lintel, the only display
 STOPS = dict(front=dict(y=0.110, z=1.28), back=dict(y=0.110, z=1.18))  # the two emergency stops, both on the left pillar beside the rail. stops.py says why the front one is there
-RAISE = 0.168  # the middle of the two blocks is so far below the middle of the upper arm
+RAISE = 0.187  # the middle of the two blocks is so far below the middle of the upper arm
 
 # --- an arm ----------------------------------------------------------------------------------------------------------------------------------------
 UPPER, FORE = 0.32, 0.43  # shoulder to elbow, elbow to wrist: so unequal that the folded wrist comes to lie in front of the shoulder
@@ -102,9 +102,8 @@ MASS = {
     "wheel module": [
         ("drive motor RS00", 0.310, 4, "maker"),
         ("steering servo ST3215", 0.068, 4, "shop"),
-        ("its two printed gears", 0.08, 4, "computed by cad.py"),
         ("fork, bearing", 0.30, 4, "guess"),
-        ("wheel and tyre", 0.25, 4, "guess"),
+        ("skate wheel, hub", 0.25, 4, "guess"),
     ],
     "carriage": [
         ("shoulder motor RS02", 0.405, 2, "maker"),
@@ -330,7 +329,7 @@ def parts():
         base.append(f'''<body name="own-{name}" pos="{n(sx * W["at"], sy * W["at"], r)}"><joint name="{name}-steer" axis="0 0 1" range="-3.6 3.6" armature=".02" damping="{steer_drag:.4g}" frictionloss="{STEER["drag"] * STEER["gear"]}"/>
         {box("own-seen", (-.03, -.03, r + .006), (.03, .03, r + .055), one("wheel module") - .56, BLACK)}
         <body name="own-{name}-wheel"><joint name="{name}-wheel" axis="0 1 0" armature=".02" damping=".03" frictionloss=".2"/>
-          {rod("own-wheel", (0, -half, 0), (0, half, 0), r, .56, RUBBER)}{rod("own-seen", (0, -half - .001, 0), (0, half + .001, 0), r * .72, 0, SOOT)}</body></body>''')
+          <geom class="own-wheel" type="ellipsoid" size="{r} {half} {r}" mass=".56" rgba="{RUBBER}"/>{rod("own-seen", (0, -half - .001, 0), (0, half + .001, 0), r * .6, 0, SOOT)}</body></body>''')
     body = '<body name="own-robot"><freejoint name="own-robot"/>\n      ' + "\n      ".join(base) + "\n    " + arm("left") + "\n    " + arm("right") + "\n    </body>"
     act = [f'<velocity name="{k}-wheel" joint="{k}-wheel" kv="8" ctrlrange="-30 30" forcerange="-{MOTORS["RS00"]["peak"]} {MOTORS["RS00"]["peak"]}"/>' for k in corners]
     act += [f'<position name="{k}-steer" joint="{k}-steer" kp="60" kv="3" ctrlrange="-3.6 3.6" forcerange="-{STEER["stall"] * STEER["gear"]} {STEER["stall"] * STEER["gear"]}"/>' for k in corners]
