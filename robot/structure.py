@@ -1,4 +1,4 @@
-"""Hand calculations for the thin parts of our robot: links, columns, bearings, worm, belt, battery, modules. All computed, nothing measured or simulated.
+"""Hand calculations for the thin parts of our robot: links, columns, bearings, worm, belt, battery, modules, suction. All computed, nothing measured or simulated.
 
     python robot/structure.py
 
@@ -64,8 +64,8 @@ def sag(way, kg=3.0, side="left", links=(UP, FO)):
     wr = el + D.FORE * np.array([cos(bb), sin(bb), 0])
     hand, _ = D.FK(side, lift, q)
     F = -kg * G * Z
-    foot = np.array([D.COLUMN["x"], sh[1], 0.12])
-    seat = np.array([D.COLUMN["x"], sh[1], lift - D.RAISE])
+    foot = np.array([D.COLUMN["x"], D.SIDES[side] * D.COLUMN["y"], 0.12])
+    seat = np.array([D.COLUMN["x"], D.SIDES[side] * D.COLUMN["y"], lift - D.RAISE])
     out = {}
 
     def turn(at, C):  # C: how much it turns for a moment, as a matrix
@@ -113,16 +113,16 @@ def main():
     k = 1.5
     asked = G * (3 * 0.60 + D.one("upper") * 0.15 + D.one("fore") * 0.35 + (D.one("yoke") + D.HAND_KG) * 0.45)
     print(f"   (3 kg at 60 cm, which we do ask: {asked:.0f} N·m at the shoulder, without jolts. The shoulder bearing then has a factor of {4200 / (asked / 0.030):.1f})")
-    m_sh = k * G * (5 * 0.95 + D.one("upper") * 0.20 + D.one("fore") * 0.55 + (D.one("yoke") + D.HAND_KG) * 0.80)
-    m_el = k * G * (5 * 0.55 + D.one("fore") * 0.15 + (D.one("yoke") + D.HAND_KG) * 0.40)
+    m_sh = k * G * (5 * 0.95 + D.one("upper") * 0.16 + D.one("fore") * 0.54 + (D.one("yoke") + D.HAND_KG) * 0.80)
+    m_el = k * G * (5 * 0.63 + D.one("fore") * 0.22 + (D.one("yoke") + D.HAND_KG) * 0.48)
     print(f"   shoulder moment {m_sh:.0f} N·m, elbow {m_el:.0f} N·m")
     rows = [
         ("upper arm's tube, bending", m_sh / UP["W"] / 1e6, ALU_YIELD / 1e6, "MPa"),
         ("forearm's tube, bending", m_el / FO["W"] / 1e6, ALU_YIELD / 1e6, "MPa"),
         ("shoulder bearing 61808, 30 mm apart", m_sh / 0.030, 4200, "N"),
         ("elbow bearing 61806, 30 mm apart", m_el / 0.030, 2900, "N"),
-        ("rail block, two 10 cm apart", (m_sh + k * G * 7.5 * 0.05) / D.RAIL["blocks"], 23470, "N"),
-        ("rail blocks against tilting sideways (120 N·m each, from memory)", m_sh / 2, 120, "N·m"),
+        (f"rail block, two {1000 * D.RAIL['blocks']:.0f} mm apart", (m_sh + k * G * (D.ON_LIFT + 5) * (D.SHOULDER["x"] - D.COLUMN["x"] - D.COLUMN["deep"] / 2)) / D.RAIL["blocks"], 23470, "N"),
+        ("rail blocks against tilting sideways (120 N·m each, from memory)", (m_sh + k * G * (D.ON_LIFT + 5) * (D.SHOULDER["y"] - D.COLUMN["y"])) / 2, 120, "N·m"),
         ("column, bending", (m_sh * 1.1) / (Iy / (h / 2)) / 1e6, ALU_YIELD / 1e6, "MPa"),
     ]
     T = k * (5 * G * D.GRIP + D.HAND_KG * G * D.HAND_AT)
@@ -146,25 +146,33 @@ def main():
 
     print("D. Shaking: the lowest note of the columns, with both arms at the top and 3 kg in each hand")
     L = D.LIFT["high"] - D.RAISE - 0.12
-    kg = 2 * (D.ON_LIFT + 3) + 0.24 * 2 * (D.one("column") + D.MASS["covers"][0][1])  # a slender beam counts for 0.24 of its weight at its tip
+    kg = 2 * (D.ON_LIFT + 3) + D.every("top") + D.MASS["covers"][2][1] + D.MASS["covers"][3][1] + 0.24 * 2 * (D.one("column") + D.MASS["covers"][0][1])  # a slender beam counts for 0.24 of its weight at its tip
     for name, K in {"forward": 2 * 3 * ALU * Iy / L**3, "sideways, stiff corners at the top beam": 2 * 12 * ALU * Ix / L**3, "sideways, loose corners": 2 * 3 * ALU * Ix / L**3}.items():
         print(f"   {name:42}{sqrt(K / kg) / 2 / pi:5.1f} Hz")
 
     print("E. Modules a person carries (requirement 13: 20 kg)")
-    battery, steel, wall, vault = D.MASS["base"][1][1], D.MASS["base"][5][1], D.MASS["covers"][0][1], D.MASS["covers"][1][1]
+    battery, (duct, vault, skin, lintel) = D.MASS["base"][1][1], (m[1] for m in D.MASS["covers"])
     parts = {
-        "base without battery and steel": D.every("base") - battery - steel + D.every("balancer") + D.every("wheel module") + 2 * vault,
-        "battery": battery, "steel plate": steel, "one column with rail, belt, wall": D.one("column") + wall, "top beam, light": D.every("top") + D.MASS["covers"][2][1],
+        "base without battery, with the pump": D.every("base") - battery + D.every("balancer") + D.every("wheel module") + 2 * vault + D.MASS["suction"][1][1],
+        "battery": battery, "one column with rail, belt, duct": D.one("column") + duct, "beam and lintel, camera, light": D.every("top") + skin + lintel,
         "one arm with its carriage": D.ON_LIFT}
     for k_, v in parts.items():
         print(f"   {k_:34}{v:5.1f} kg")
     print(f"   {'everything':34}{sum(map(D.every, D.MASS)):5.1f} kg")
 
     print("F. Battery (requirement 14: 4 hours). Every power below is a guess")
-    use = {"computer": 30, "cameras, laser scanner, network": 15, "22 motors, awake but idle": 25, "driving, a third of the time": 25, "arms and lifts moving": 30, "power supplies' losses": 15}
+    use = {"computer": 20, "cameras, laser scanner, network": 15, "22 motors, awake but idle": 25, "driving, a third of the time": 25, "arms and lifts moving": 30, "vacuum pump, a fifth of the time": 3, "power supplies' losses": 15}
     have = 51.2 * 20 * 0.85
     print("   " + ", ".join(f"{k_} {v} W" for k_, v in use.items()))
     print(f"   {sum(use.values())} W together, {have:.0f} Wh usable (85 % of 51.2 V x 20 Ah): {have / sum(use.values()):.1f} hours; with twice the load {have / sum(use.values()) / 2:.1f}")
+
+    print("G. Suction: what one cup of 12 mm holds")
+    area = pi / 4 * 0.010**2  # the lip of a 12 mm cup folds inwards, so 10 mm count (guess)
+    for name, kpa in {"the pump's best, 16 inches of mercury": 54.2, "what we count with, a little leak": 50.0, "a leaky surface": 25.0}.items():
+        N = area * kpa * 1000
+        print(f"   {name:40}{kpa:5.1f} kPa  {N:4.1f} N; with a margin of 2: {500 * N / G:4.0f} g hanging, {250 * N / G:4.0f} g on an upright face (friction 0.5), its middle at most {1000 * area**0.5 / pi**0.5:.0f} mm aside")
+    hose = pi / 4 * 0.003**2 * 3.0
+    print(f"   3 m of hose with a bore of 3 mm hold {1e6 * hose:.0f} ml. At 9 litres a minute that is empty in about {hose / (0.009 / 60) * 0.7:.1f} s, a little more because the hose is thin")
 
 
 if __name__ == "__main__":
