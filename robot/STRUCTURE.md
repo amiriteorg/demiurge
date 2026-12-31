@@ -52,13 +52,13 @@ The robot must move gently when its arms are high, or wait a moment before it gr
 
 | Module | kg |
 |---|---|
-| Base without battery and steel plate | **19.5** |
+| Base without battery and steel plate, with the vault | **19.5** |
 | Battery | 9.5 (guess) |
-| One column with rail and belt, two of these | 6.3 |
+| One column with rail, belt and its printed wall, two of these | 7.1 |
 | One arm with its slide, two of these | 6.0 |
-| Steel plate | 4.5 |
-| Top beam | 0.9 |
-| **Everything** | **59.1** |
+| Steel plate | 3.2 |
+| Top beam with camera, light | 1.0 |
+| **Everything** | **59.6** |
 
 Both limits hold (20 and 60 kg), but narrowly, and a good part of the weights is estimated. A heavier battery alone could break the second one: packs of this size on sale weigh 6 to 16 kg.
 
@@ -66,6 +66,14 @@ Both limits hold (20 and 60 kg), but narrowly, and a good part of the weights is
 
 48 V and 20 Ah give about 870 Wh that can be used. **Every power figure is a guess**: computer 30 W, sensors 15, motors awake 25, driving 25, arms 30, losses 15. Together 140 W, so
 **about 6 hours**. If the guess is wrong by a factor of two, 3 hours, and that would miss the mark of 4.
+
+## The covers
+
+They carry nothing. A wall is printed 0.8 mm thick with ribs, so a kick can dent it, and seven pieces per side can be replaced one by one. They add mass to the columns, which
+swing about 1 % slower. The belt, the balancer's cable and the wires run inside, through a slit 8 mm wide beside each rail. How they are led there isn't drawn yet.
+
+Both plates of the base now have a pocket of 48 × 100 mm in front of each column, because the slide dips into the base when a hand goes to the floor. The first drawings lacked it.
+What the pockets cost in stiffness isn't computed.
 
 ## Not checked
 

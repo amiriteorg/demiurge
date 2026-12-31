@@ -146,14 +146,15 @@ def main():
 
     print("D. Shaking: the lowest note of the columns, with both arms at the top and 3 kg in each hand")
     L = D.LIFT["high"] - D.RAISE - 0.12
-    kg = 2 * (D.ON_LIFT + 3) + 3
+    kg = 2 * (D.ON_LIFT + 3) + 0.24 * 2 * (D.one("column") + D.MASS["covers"][0][1])  # a slender beam counts for 0.24 of its weight at its tip
     for name, K in {"forward": 2 * 3 * ALU * Iy / L**3, "sideways, stiff corners at the top beam": 2 * 12 * ALU * Ix / L**3, "sideways, loose corners": 2 * 3 * ALU * Ix / L**3}.items():
         print(f"   {name:42}{sqrt(K / kg) / 2 / pi:5.1f} Hz")
 
     print("E. Modules a person carries (requirement 13: 20 kg)")
+    battery, steel, wall, vault = D.MASS["base"][1][1], D.MASS["base"][5][1], D.MASS["covers"][0][1], D.MASS["covers"][1][1]
     parts = {
-        "base without battery and steel": D.every("base") - 9.5 - 4.5 + D.every("balancer") + D.every("wheel module"),
-        "battery": 9.5, "steel plate": 4.5, "one column with rail and belt": D.one("column"), "top beam": D.every("top"),
+        "base without battery and steel": D.every("base") - battery - steel + D.every("balancer") + D.every("wheel module") + 2 * vault,
+        "battery": battery, "steel plate": steel, "one column with rail, belt, wall": D.one("column") + wall, "top beam, light": D.every("top") + D.MASS["covers"][2][1],
         "one arm with its carriage": D.ON_LIFT}
     for k_, v in parts.items():
         print(f"   {k_:34}{v:5.1f} kg")
