@@ -62,11 +62,14 @@ Preparing the next one in simulation is fine.
 |---|---|---|---|
 | 0 | **The ruler.** A pendulum, a sliding block and a bounce, computed only | Is our own arithmetic right? | Two independent engines agree with the exact formulas within 1 %, and halving the time step moves no answer by more than 0.1 % |
 | 1 | **One push.** A household object slides off a small ramp and across a table, filmed from above beside a tape measure | Friction | The 90 % range holds at least 16 of 20 new slides, and is no wider than ±25 % |
-| 2 | **One joint.** A motor, a link, a position sensor, a known weight | The motor: torque, drag, delay, play | A controller learned only in simulation swings the link up and balances it for 10 s, on the first try in 8 of 10 |
+| 2 | **One joint.** A geared servo with its own position sensor, a link, a known weight | The motor: torque, drag, delay, play | In 20 new motions with a weight it hasn't seen, the measured angle stays inside the predicted 90 % range in at least 16, and that range is no wider than ±2° |
 | 3 | **One touch.** The same joint taps and presses on a plate that measures force | Making and breaking contact | Peak and holding force fall inside the predicted range in 16 of 20 |
 | 4 | **One arm.** A small bought arm in a scanned room picks up a known object | Grasping and seeing | Real success over 50 tries is within 10 points of what the simulation said |
 | 5 | **Many tasks.** Unseen objects and places, told in words | Generalising | Set when rung 4 has passed |
 | 6 | **Another body.** The same system on a machine it has never controlled. Legs come back here | What transfers | Set when rung 5 has passed |
+
+Rung 2 uses the kind of servo that small arms are made of, so that what it teaches still holds at rung 4. A motor without
+gears would be better for learning about force, and costs about twice as much.
 
 Position, rotation and outcome are always reported separately. Bonk fitted them together once, and position got worse than
 with the published values.
@@ -80,7 +83,7 @@ If three rounds don't narrow the gap, we stop and rethink the approach, not the 
 |---|---|---|
 | **Genos** | The machine and the gap: motors, links, gripper contact, learning, and the score of prediction against reality | This plan |
 | **Bonk** | The world: scanning a room, objects in it, a person driving a robot, recordings | Room export to MuJoCo; recordings in LeRobot's format; no real arm driven yet |
-| **Bonkbuild** | Choosing and drawing hardware for rungs 2 and 3 | See the open points |
+| **Bonkbuild** | Choosing and drawing hardware for rungs 2 and 3 | Can probably draw the rig, not tried; nothing it designed has been built, and none of its motor figures are measured by us |
 | **Hostile** | Running the work on the owner's machines | See Compute |
 | **Giteon** | Hosting the repository and letting agents into it | Private repositories on its server; agents tested in its lab; no builds, and a person opens the pull requests |
 
@@ -122,5 +125,6 @@ only input, and writes one result folder that says which commit, seed and settin
 2. Whether `genos` moves to Giteon now. Its agent calls that reasonable, with two gaps: nothing checks the server from
    outside yet, and no person has reviewed its access control.
 3. Which hardware the owner has: motors, an arm, a 3D printer, a bench supply. No project has a record of any.
-4. The cost and drawings for rung 2, from Bonkbuild.
+4. Rung 2's price. Bonkbuild guesses $50 to $110 for the whole rig, starting from a $19.90 servo. It needs to know what the
+   owner already has, and what exactly we want to measure.
 5. Giteon's and Hostile's plans describe a "Genos" for version control. This one is the robotics project.
