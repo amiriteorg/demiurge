@@ -1,7 +1,7 @@
 """Test 1, simulated: how wrong are the distances that the surveyor reports for a house front?
 
     uv run --python 3.13 --with numpy==2.6.0 --with scipy==1.18.1 python surveyor/simulate.py          the design: a light stand, about two minutes
-    ... simulate.py --first, --second, --third                                                         the rounds before
+    ... simulate.py --first, --second, --third, --fourth                                               the rounds before
     ... simulate.py --check                                                                            everything doubled, and other houses
 
 Photos and laser distances are solved together (bundle adjustment). Here the solver's answer is worked out to first order: the errors that we draw go through
@@ -35,6 +35,7 @@ NOISE = dict(
     sway_laser=0.0015,             # m, one shot from a pole that stands on small feet
     sway_level=np.radians(0.05),   # rad, each stop of the pole
     crooked=np.radians(0.1),       # rad, the level has moved against the camera since the last survey
+    bent=np.radians(0.01),         # rad, the level reads wrong by this much over its range, in the fifth round
     lost=0.3,       # share of laser shots that hit glass or an edge
 )
 
@@ -58,7 +59,7 @@ def look(centre, pan, tilt):
     return np.stack([r, np.cross(f, r), f])
 
 
-def plan(away, lens, places=5, walk=1.5, eye=1.7, shots=12, high=(1.7, 2.3)):
+def plan(away, lens, places=5, walk=1.5, eye=1.7, shots=12, high=(1.7, 2.3), **_):
     """Where photos are taken. Returns (centre, R, place or -1) for each photo, and the photos that carry a laser shot."""
     fov_w, fov_h = 2 * np.arctan(W * PIXEL / 2 / lens), 2 * np.arctan(H * PIXEL / 2 / lens)
     top, low = np.arctan2(HIGH - eye, away), -np.arctan2(eye, away)
@@ -88,7 +89,7 @@ def plan(away, lens, places=5, walk=1.5, eye=1.7, shots=12, high=(1.7, 2.3)):
     return cams, laser
 
 
-def pole(away, lens, step=1.5, heights=(1.8, 2.8), flips=2, every=0, turns=False, shots=True, ground=WIDE, **_):
+def pole(away, lens, step=1.5, heights=(1.8, 2.8), flips=2, every=0, turns=False, shots=True, ground=WIDE, free=False, **_):
     """The pole is set down every step, there and back. At each stop the camera nods, with a photo and a shot at every tilt. At the first and last stop of each
     way the pole is turned half round and the camera swings over the top: the same view, upside down. every=3: the same at every third stop.
     turns: no stop twice, but every second stop is upside down."""
@@ -105,7 +106,7 @@ def pole(away, lens, step=1.5, heights=(1.8, 2.8), flips=2, every=0, turns=False
                 faces = ((-1) ** stop,)
             for face in faces:
                 for t in tilts:
-                    R = look(None, .3 * (-1) ** i + .05 * np.sin(5 * i), t)
+                    R = look(None, .3 * (-1) ** (i // 2 if free else i) + .05 * np.sin(5 * i), t)
                     R = Rotation.from_rotvec([.01 * np.sin(3 * i), .01 * np.cos(4 * i), .02 * np.sin(7 * i)]).as_matrix() @ R
                     if shots and t < np.radians(62):
                         laser.append(len(cams))
@@ -138,10 +139,10 @@ class Survey:
     """One plan: who sees what, and the least squares behind it. Unknown: 6 per photo, 9 for the lens, the laser's zero, 2 for its beam, 3 for the level,
     3 per detail."""
 
-    def __init__(self, away, lens, n=900, targets=160, seed=0, tape=False, max_angle=40, gone=.35, head="pole", find=True, **how):
+    def __init__(self, away, lens, n=900, targets=160, seed=0, tape=False, max_angle=40, gone=.35, head="pole", find=True, each=False, **how):
         rng = np.random.default_rng(seed)
-        self.tape, self.lens, self.head, self.find = tape, LENS0(lens), head, find
-        self.cams, self.laser = (pole if head == "pole" else plan)(away, lens, **how)
+        self.tape, self.lens, self.head, self.find, self.each = tape, LENS0(lens), head, find, each
+        self.cams, self.laser = (pole if head == "pole" else plan)(away, lens, free=each, **how)
         if find:  # the first round forgot that some shots hit a window
             self.laser = [j for j in self.laser if rng.random() > NOISE["lost"]]
         self.R = np.stack([c[1] for c in self.cams])
@@ -237,8 +238,7 @@ class Survey:
             a, b = self.hit[-2:]
             self.tape_pair = (a, b)
         # level: at each place the head has turned once round, so the camera's lean there is known
-        for k in sorted(set(self.place[self.place >= 0])):
-            js = np.flatnonzero(self.place == k)
+        for js in [[j] for j in range(m)] if self.each else [np.flatnonzero(self.place == k) for k in sorted(set(self.place[self.place >= 0]))]:
             for a in range(2):
                 q = np.zeros(nc)
                 for j in js:
@@ -324,6 +324,7 @@ class Survey:
         on_pole = self.head == "pole"
         s_laser, s_level = (N["sway_laser"], N["sway_level"]) if on_pole else (N["laser"], N["level"])
         crooked = rng.normal(0, N["crooked"], 3) if on_pole else np.zeros(3)
+        bend = rng.normal(0, N["bent"], (2, 2)) if self.each else np.zeros((2, 2))
         for (q, i, b), what in zip(extra, name):
             if what[0] == "laser":
                 _, j, h = what
@@ -331,6 +332,9 @@ class Survey:
                 v = (rng.normal(0, s_laser) + zero + scale * away + self.slant[j] @ beam) / s_laser
             elif what[0] == "level":
                 turned = np.mean([self.R[j][:, what[2]] @ crooked for j in np.atleast_1d(what[1])])
+                if self.each:  # bends with the angle between the sensor and the vertical
+                    up = self.R[what[1][0]][:, 2]
+                    turned += self.R[what[1][0]][0, what[2]] * bend[0] @ up[1:] + self.R[what[1][0]][2, what[2]] * bend[1] @ up[1:]
                 v = (rng.normal(0, s_level) + lean[what[2]] + turned) / s_level
             elif what[0] == "beam":
                 v = rng.normal()
@@ -452,8 +456,9 @@ THIRD = [
     ("Turning head on a tripod, with lens map", dict(TURN, away=12, lens=.017, noise=MAP)),
 ]
 
-DESIGN = dict(away=12, lens=.017, shots=False, tape=20, turns=True)
-FOURTH = [
+DESIGN = dict(away=12, lens=.017, shots=False, tape=20, turns=True, each=True)
+FOURTH = [("Level once at each stop, street 12 m, 17 mm lens", dict(DESIGN, each=False, noise=MAP))]
+FIFTH = [
     ("DESIGN, street 12 m, 17 mm lens", dict(DESIGN, noise=MAP)),
     ("Without the lens map", dict(DESIGN, noise=STEADY)),
     ("Sways like a pole, 0.05 degrees", dict(DESIGN, noise=dict(wave=.125))),
@@ -475,7 +480,7 @@ if __name__ == "__main__":
         for name, how in SECOND:
             run(name, **how)
     elif "--check" in sys.argv:
-        how = FOURTH[0][1]
+        how = FIFTH[0][1]
         run("Stand", **how)
         run("Stand, twice the details", n=1800, **how)
         run("Stand, twice the draws", draws=120, **how)
@@ -484,6 +489,9 @@ if __name__ == "__main__":
     elif "--third" in sys.argv:
         for name, how in THIRD:
             run(name, **how)
-    else:
+    elif "--fourth" in sys.argv:
         for name, how in FOURTH:
+            run(name, **how)
+    else:
+        for name, how in FIFTH:
             run(name, **how)
