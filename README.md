@@ -27,6 +27,7 @@ formulas](rungs/0-ruler/RESULT-3.md). It took three rounds. Nothing has been mea
   to buy.
 - [`robot/`](robot/): the body we would build, with the tests it passed and failed in simulation.
 - [`scan/`](scan/): makes a measured copy of a home from a phone recording, checked against a laser.
+- [`surveyor/`](surveyor/): a camera on a light stand that measures house fronts and draws them for CAD. On paper, tried on public photos.
 - [`engine/`](engine/): our physics engine. [`rungs/`](rungs/): every prediction and what came out.
 
 The sources of the reports are in the [notes](research/research_notes/).
