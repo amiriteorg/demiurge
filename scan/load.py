@@ -25,6 +25,7 @@ class Frame:
     _photo: object = None  # callable that returns RGB, any size with the same view
     ev: float = 0.0  # how much darker than metered the picture came out, in stops
     extra: dict = field(default_factory=dict)
+    fine: "Frame | None" = None  # the same moment with a sharper depth picture, see sharpen.py
 
     def depth(self):
         """Depth in metres and trust 0..2, both height x width."""
@@ -41,7 +42,12 @@ def _k(fx, fy, cx, cy):
 def load(path, every: float = 0.0) -> list[Frame]:
     """Read a scan. `every` keeps at most one depth frame per that many seconds."""
     path = Path(path)
-    frames = bonkcap(path) if path.is_file() else arkitscenes(path)
+    if path.is_dir():
+        frames = arkitscenes(path)
+    elif path.open("rb").read(8) == b"DEMISCAN":
+        frames = homescan(path)
+    else:
+        frames = bonkcap(path)
     if every <= 0:
         return frames
     keep, last = [], -1e9
@@ -57,6 +63,56 @@ def load(path, every: float = 0.0) -> list[Frame]:
 # ARKit world is y up and its camera looks down -z with y up.
 _Y_UP = np.array([[1, 0, 0, 0], [0, 0, -1, 0], [0, 1, 0, 0], [0, 0, 0, 1.0]])
 _GL = np.diag([1.0, -1, -1, 1])
+
+
+def homescan(path: Path) -> list[Frame]:
+    """A `.scan` file: raw depth and the calmest photos. The format is described in app/BonkScan/HomeRecorder.swift.
+
+    A file that ends in the middle, because the app was stopped, gives everything up to there.
+    """
+    raw = np.memmap(path, np.uint8, "r")
+    at, depths, photos = 8, [], {}
+    while at + 12 <= len(raw):
+        kind = bytes(raw[at : at + 4]).decode("ascii", "replace")
+        n, m = struct.unpack("<II", bytes(raw[at + 4 : at + 12]))
+        if at + 12 + n + m > len(raw):
+            break
+        head = json.loads(bytes(raw[at + 12 : at + 12 + n]))
+        data = (at + 12 + n, m)
+        if kind == "HEAD" and head["format"] != "demiurge-scan/1":
+            raise ValueError(f"unknown scan format {head['format']}")
+        if kind == "DPTH":
+            depths.append((head, data))
+        elif kind == "PHOT":
+            photos[head["time"]] = (head, data)
+        at += 12 + n + m
+
+    out, used = [], set()
+    for head, (a, m) in sorted(depths, key=lambda x: x[0]["time"]):
+        t = head["time"]
+        if t in used:  # the photo's moment was also due as a depth picture
+            continue
+        used.add(t)
+        w, h = head["width"], head["height"]
+
+        def depth(a=a, m=m, w=w, h=h):
+            b = np.frombuffer(zlib.decompress(bytes(raw[a : a + m]), -15), np.uint8)
+            return b[: w * h * 2].view("<u2").reshape(h, w).astype(np.float32) / 1000, b[w * h * 2 :].reshape(h, w)
+
+        photo, extra = None, {}
+        if t in photos:
+            p, (b, k) = photos[t]
+
+            def photo(b=b, k=k):
+                im = cv2.imdecode(np.array(raw[b : b + k]), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
+                return im[:, :, ::-1]
+
+            extra = {"blur_px": p.get("blur_px"), "iso": p.get("iso")}
+        pose = _Y_UP @ np.array(head["pose"], float).reshape(4, 4).T @ _GL
+        out.append(Frame(t, pose, _k(*head["lens"]), (w, h), depth, photo, head.get("exposure_offset") or 0.0,
+                         {"index": len(out), "sharp_photo": t in photos, "exposure_s": head.get("exposure_s"),
+                          "depth_kind": head.get("depth_kind"), **extra}))
+    return out
 
 
 def bonkcap(path: Path) -> list[Frame]:

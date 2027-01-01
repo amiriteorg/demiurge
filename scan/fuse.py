@@ -10,6 +10,9 @@ import open3d as o3d
 import open3d.core as o3c
 
 BLOCK = 8
+FINE = 3
+CALM = 0.33  # radians a second
+RIM = 0.15  # the outer part of a picture, as a share of its width, that counts less and less
 
 
 def clean(depth, trust, near=0.25, far=3.5, least=2, jump=0.03):
@@ -22,29 +25,54 @@ def clean(depth, trust, near=0.25, far=3.5, least=2, jump=0.03):
 
 
 def worth(d, K, trust):
-    """How much a reading counts: less when far, slanted or doubted."""
+    """How much a reading counts: less when far, slanted, doubted or at the rim of the picture.
+
+    Without the last one, the rim of every picture leaves a fine scratch on the walls.
+    """
     b = cv2.GaussianBlur(d, (0, 0), 1.0)
     gx, gy = cv2.Sobel(b, cv2.CV_32F, 1, 0, scale=0.125), cv2.Sobel(b, cv2.CV_32F, 0, 1, scale=0.125)
     z = np.maximum(d, 0.3)
     slant = 1 / np.sqrt(1 + (gx * K[0, 0] / z) ** 2 + (gy * K[1, 1] / z) ** 2)
-    return (np.clip(slant, 0.1, 1) / z**2 * np.where(trust >= 2, 1.0, 0.15)).astype(np.float32)
+    h, w = d.shape
+    x, y = np.minimum(np.arange(w) + 0.5, w - np.arange(w) - 0.5) / w, np.minimum(np.arange(h) + 0.5, h - np.arange(h) - 0.5) / h
+    rim = np.clip(x / RIM, 0.02, 1)[None] * np.clip(y / RIM, 0.02, 1)[:, None]
+    return (np.clip(slant, 0.1, 1) / z**2 * np.where(trust >= 2, 1.0, 0.15) * rim).astype(np.float32)
 
 
-def fuse(frames, voxel=0.008, trunc=0.032, far=3.5, poses=None, least=2, bias=(0, 0), min_views=3, whole=False):
-    """The surface that the trusted readings show.
+def calmness(frames):
+    """How much each frame counts for how calmly the phone was held: 1 when still, half when turning 20 degrees a second."""
+    n, out = len(frames), np.ones(len(frames))
+    for i, f in enumerate(frames):
+        a, b = frames[max(i - 1, 0)], frames[min(i + 1, n - 1)]
+        if b.time > a.time:
+            turn = np.arccos(np.clip((np.trace(a.pose[:3, :3].T @ b.pose[:3, :3]) - 1) / 2, -1, 1))
+            speed = np.hypot(turn, np.linalg.norm(a.pose[:3, 3] - b.pose[:3, 3]) / 1.5) / (b.time - a.time)
+            out[i] = 1 / (1 + (speed / CALM) ** 2)
+    return out
+
+
+def fuse(frames, voxel=0.008, trunc=0.032, far=3.5, poses=None, least=2, bias=(0, 0), whole=False):
+    """The surface that the trusted readings show. A sharpened depth picture counts as much as `FINE` plain ones.
 
     With `whole`, a second one as well: the same, and where trusted readings say nothing, what the doubted
     ones say. The first is for measuring. The second has fewer holes and is only for looking at.
     """
     g = o3d.t.geometry.VoxelBlockGrid(("tsdf", "weight"), (o3c.float32, o3c.float32), ((1), (1)), voxel, BLOCK, 60000)
-    _add(g, frames, voxel, trunc, far, poses, least, bias)
-    m = defend(g.extract_triangle_mesh(1e-3).to_legacy(), frames, poses, bias, far, least, min_views)
+    poses = [f.pose for f in frames] if poses is None else list(poses)
+    fine = [(f.fine, p) for f, p in zip(frames, poses) if f.fine is not None]
+    fine, at = [f for f, _ in fine], [p for _, p in fine]
+    judges = fine + frames[::2], at + poses[::2]
+    calm = calmness(frames)
+    _add(g, fine, voxel, trunc, far, at, least, bias, count=FINE * calm[[f.fine is not None for f in frames]])
+    _add(g, frames, voxel, trunc, far, poses, least, bias, count=calm)
+    m = defend(g.extract_triangle_mesh(1e-3).to_legacy(), *judges, bias, far, least, 2)
     m.compute_vertex_normals()
     if not whole:
         return m
+    _add(g, fine, voxel, trunc, far + 1, at, 0, bias, only_new=True)
     _add(g, frames, voxel, trunc, far + 1, poses, 0, bias, only_new=True)
     w, new = no_shells(g.extract_triangle_mesh(1e-4).to_legacy(), m)
-    w = defend(w, frames, poses, bias, far + 1, 0, 2, front=new)
+    w = defend(w, *judges, bias, far + 1, 0, 1, front=new)
     w.compute_vertex_normals()
     return m, w
 
@@ -67,7 +95,7 @@ def no_shells(w, m, near=0.008, far=0.07):
     return w, (l > near)[~drop]
 
 
-def _add(g, frames, voxel, trunc, far, poses, least, bias, only_new=False):
+def _add(g, frames, voxel, trunc, far, poses, least, bias, only_new=False, count=None):
     # Readings go into a copy, so that `only_new` can leave alone every cube that is already decided.
     decided = None
     if only_new:
@@ -77,7 +105,7 @@ def _add(g, frames, voxel, trunc, far, poses, least, bias, only_new=False):
         d, c = f.depth()
         d = clean(d * (1 + bias[0]) + (d > 0) * bias[1], c, far=far, least=least)
         w, h = f.size
-        T = np.linalg.inv(f.pose if poses is None else poses[i])
+        T = np.linalg.inv(poses[i])
         K = f.K.copy()
         K[:2, 2] -= 0.5
         k, e = o3c.Tensor(K), o3c.Tensor(T)
@@ -106,25 +134,24 @@ def _add(g, frames, voxel, trunc, far, poses, least, bias, only_new=False):
                 decided = np.r_[decided, np.zeros(len(W) - len(decided), bool)]
             new = ~decided[j]
             q, s, j = q[new], s[new], j[new]
-        a = worth(d, K, c)[v[q], u[q]]
+        a = worth(d, K, c)[v[q], u[q]] * (1 if count is None else count[i])
         n = W[j] + a
         t[j] = (t[j] * W[j] + s * a) / n
         W[j] = n
 
 
-def defend(m, frames, poses, bias, far, least, min_views, step=2, front=None):
-    """Keep only surface that enough frames saw (where `front` says so: from its front), and that few looked straight through."""
+def defend(m, frames, poses, bias, far, least, min_views, front=None):
+    """Keep only surface that `min_views` frames saw (where `front` says so: from its front), and that few looked straight through."""
     V = np.asarray(m.vertices, np.float32)
     if front is not None:
         m.compute_vertex_normals()
         N = np.asarray(m.vertex_normals, np.float32)
     hold, through = np.zeros(len(V), np.int32), np.zeros(len(V), np.int32)
-    for i in range(0, len(frames), step):
-        f = frames[i]
+    for f, pose in zip(frames, poses):
         d, c = f.depth()
         d = clean(d * (1 + bias[0]) + (d > 0) * bias[1], c, far=far, least=least)
         w, h = f.size
-        T = np.linalg.inv(f.pose if poses is None else poses[i]).astype(np.float32)
+        T = np.linalg.inv(pose).astype(np.float32)
         p = V @ T[:3, :3].T + T[:3, 3]
         z = p[:, 2]
         with np.errstate(all="ignore"):
@@ -139,7 +166,7 @@ def defend(m, frames, poses, bias, far, least, min_views, step=2, front=None):
         tol = 0.02 + 0.01 * z[k]
         hold[k[ok & (np.abs(gap) < tol)]] += 1
         through[k[ok & (gap > 3 * tol)]] += 1
-    good = (hold * step >= min_views) & (through < 2 * hold)
+    good = (hold >= min_views) & (through < 2 * hold)
     m.remove_vertices_by_mask(~good)
     return m
 

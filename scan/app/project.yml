@@ -1,0 +1,75 @@
+# XcodeGen spec for Bonk Scan. Generate the project with `xcodegen` in this
+# directory; BonkScan.xcodeproj is generated and gitignored.
+name: BonkScan
+options:
+  bundleIdPrefix: science.bonk
+  deploymentTarget:
+    iOS: "18.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "0.2.0"
+    CURRENT_PROJECT_VERSION: "54"
+targets:
+  BonkScan:
+    type: application
+    platform: iOS
+    sources:
+      - path: BonkScan
+      # The twin on the phone, from the archived Bonk repository. ./build.sh fetches and builds it.
+      - path: web
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: science.bonk.scan
+        PRODUCT_NAME: BonkScan
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+        INFOPLIST_FILE: BonkScan/Info.plist
+    info:
+      path: BonkScan/Info.plist
+      properties:
+        CFBundleDisplayName: Bonk Scan
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSCameraUsageDescription: Bonk Scan uses the camera and LiDAR to build a 3D copy of your room. Everything stays on this device.
+        ITSAppUsesNonExemptEncryption: false
+        UIRequiredDeviceCapabilities: [arkit]
+        UILaunchScreen: {}
+        UIApplicationSupportsIndirectInputEvents: true
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    postBuildScripts:
+      # web/install holds the over-the-air IPA itself; never ship it inside the app.
+      # Only the demo scenes ship: scans viewed locally (web/local, or anything
+      # else left in web/scenes) are private and stay off the app.
+      - name: Strip OTA files and private scenes from bundle
+        basedOnDependencyAnalysis: false
+        script: |
+          W="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/web"
+          rm -rf "$W/install" "$W/local"
+          find "$W/scenes" -type f ! -name desk.bonk ! -name room.bonk ! -name room.bonkcap ! -name kitchen.bonk ! -name lounge.bonk -delete 2>/dev/null || true
+    preBuildScripts:
+      - name: Check web build
+        basedOnDependencyAnalysis: false
+        script: |
+          WEB="${SRCROOT}/web"
+          for f in pkg/bonk_web_bg.wasm pkg/bonk_web.js scenes/desk.bonk; do
+            if [ ! -f "$WEB/$f" ]; then
+              echo "error: web/$f is missing. Run ./build.sh in scan/app."
+              exit 1
+            fi
+          done

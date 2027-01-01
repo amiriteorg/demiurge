@@ -35,10 +35,12 @@ def sharpness(g):
     return float(e[k].mean() / (s[k].mean() + 1e-6))
 
 
-def pick(frames, poses, every=0.0, least=0.0):
-    """Photos worth using: in each stretch of time the sharpest one."""
+def pick(frames, poses, every=0.0, least=0.0, most=10**9):
+    """Photos worth using: in each stretch of time the sharpest one. Each takes 10 MB of memory, so not more than `most`."""
     P = [(f, p, sharpness(cv2.cvtColor(f.photo(), cv2.COLOR_RGB2GRAY))) for f, p in zip(frames, poses)
          if f._photo is not None and f.extra.get("sharp_photo")]
+    if len(P) > most:
+        every = max(every, (P[-1][0].time - P[0][0].time) / (most - 1))
     if every > 0:
         best = {}
         for x in P:

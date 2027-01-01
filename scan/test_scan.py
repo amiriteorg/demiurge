@@ -14,7 +14,10 @@ import open3d as o3d
 
 import load
 from fuse import fuse
+from match import _turn_back, upright
 from measure import measure
+from poses import Settings, correct
+from sharpen import tie
 
 
 def box(x0, y0, z0, x1, y1, z1):
@@ -112,8 +115,52 @@ def test_app_file():
         assert f.photo().shape == (48, 64, 3) and f.photo()[0, 0, 0] > 150 and f.photo()[0, 0, 2] < 50
 
 
+def test_turned_photos():
+    """A place found in a photo that was turned upright is the same place in the photo as it was."""
+    im = np.zeros((480, 640))
+    im[100, 500] = 1
+    for k in range(4):
+        y, x = np.argwhere(np.rot90(im, k) == 1)[0]
+        assert np.allclose(_turn_back(np.array([[x + 0.5, y + 0.5]]), k), [500.5, 100.5])
+    lying = np.eye(4)
+    lying[:3, :3] = np.c_[[0, 0, -1], [1, 0, 0], [0, -1, 0]]  # the picture's x axis points down in the room
+    top = np.zeros((480, 640))
+    top[:, 0] = 1  # so its left side is up
+    assert np.rot90(top, upright(lying))[0].all()
+
+
+def test_sharper_depth():
+    """The model's shapes come back to the sensor's distances, even if the model puts everything 2 cm too far."""
+    rng = np.random.default_rng(0)
+    true = np.fromfunction(lambda y, x: 1.5 + 0.0005 * x, (504, 672)).astype(np.float32)
+    true[200:204] -= 0.3  # a rail, too thin for the sensor
+    read = cv2.resize(true, (256, 192), interpolation=cv2.INTER_NEAREST) + rng.normal(0, 0.003, (192, 256)).astype(np.float32)
+    trust = np.full(read.shape, 2, np.uint8)
+    trust[:, :60] = 0
+    d, t = tie(true + 0.02, read, trust)
+    assert abs(np.median(d[300:, 200:] - true[300:, 200:])) < 0.001
+    assert abs(np.median(d[200:204, 200:] - true[200:204, 200:])) < 0.004
+    assert (t[:, :130] == 1).all() and (t[:, 200:] == 2).all()
+
+
+def test_drift():
+    """A tracker that loses its way by 4 cm and 1.5 degrees is put right, to about a centimetre."""
+    F = record(room(), walk(200)[:120])
+    true = [f.pose.copy() for f in F]
+    for i, f in enumerate(F):
+        a = np.radians(1.5) * i / len(F)
+        turn = np.array([[np.cos(a), -np.sin(a), 0], [np.sin(a), np.cos(a), 0], [0, 0, 1]])
+        f.pose = f.pose.copy()
+        f.pose[:3, :3] = turn @ f.pose[:3, :3]
+        f.pose[:3, 3] = turn @ f.pose[:3, 3] + [0.06 * i / len(F), 0, 0]
+    P, _ = correct(F, Settings(offset_mm=0), log=lambda *a: None)
+    off = lambda Q: max(np.linalg.norm(q[:3, 3] - t[:3, 3]) for q, t in zip(Q, true))
+    print(f"  off by {100 * off([f.pose for f in F]):.1f} cm before, {100 * off(P):.1f} cm after")
+    assert off([f.pose for f in F]) > 0.04 and off(P) < 0.015
+
+
 if __name__ == "__main__":
-    for f in (test_app_file, test_sizes):
+    for f in (test_app_file, test_turned_photos, test_sharper_depth, test_drift, test_sizes):
         print(f.__name__)
         f()
         print("  passed")

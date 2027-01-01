@@ -16,7 +16,7 @@ import numpy as np
 from scipy.spatial import cKDTree
 from scipy.spatial.transform import Rotation
 
-from fuse import clean
+from fuse import calmness, clean
 
 
 @dataclass
@@ -25,14 +25,17 @@ class Settings:
     cell: float = 0.02  # one point per this many metres
     far: float = 3.5
     # How far a piece may sit from its neighbour, beyond what the tracker says (one standard deviation).
-    step_mm: float = 3.0
-    step_deg: float = 0.15
-    tilt_deg: float = 0.25  # how well gravity is known
+    step_mm: float = 6.0
+    step_deg: float = 0.3
+    tilt_deg: float = 0.5  # how well gravity is known
     plane_mm: float = 6.0  # noise of one surface match
     plane_worth: float = 1 / 40  # neighbouring points err together, so each counts for less
-    photo_mm: float = 12.0  # noise of one matched photo detail
-    photo_worth: float = 1 / 4
-    use_photos: bool = True
+    photo_mm: float = 12.0  # noise of one matched photo detail, along the line of sight
+    photo_side_mm: float = 5.0  # and across it: a photo tells directions far better than distances
+    photo_worth: float = 1 / 20
+    photo_every_s: float = 0.5
+    photo_partners: int = 12
+    photo_doubt: float = 2.5  # matches further apart than this many times their noise count for little
     # How wrong the depth sensor may be before looking: a share of the distance, and a fixed amount.
     scale_sd: float = 0.0  # stays off: the data can not tell it from a slow drift, see RESULT.md
     # What three rooms with a laser reference suggest for Apple's tablet of 2020. Held firmly: with 4 mm of
@@ -102,61 +105,60 @@ def cut(frames, seconds):
     return [o for o in out if len(o) >= 3]
 
 
-def photo_pulls(frames, pieces, s: Settings, log=print):
-    """Details that two photos share: their places in the world, seen from two pieces."""
-    sift = cv2.SIFT_create(3000, contrastThreshold=0.02)
-    seen = []
-    for a, idx in enumerate(pieces):
-        shots = [i for i in idx if frames[i].extra.get("sharp_photo")] or [idx[len(idx) // 2]]
-        best = None
-        for i in shots:
-            if frames[i]._photo is None:
+def photo_pulls(frames, s: Settings, match, log=print):
+    """Details that two photos share: which two frames, and their places in the world as each of them saw them."""
+    first, best = frames[0].time, {}
+    for i, f in enumerate(frames):  # the sharpest photo of each stretch of time
+        if f._photo is None or not f.extra.get("sharp_photo"):
+            continue
+        g = cv2.resize(cv2.cvtColor(f.photo(), cv2.COLOR_RGB2GRAY), (1280, 960), interpolation=cv2.INTER_AREA)
+        k, sharp = int((f.time - first) / s.photo_every_s), cv2.Laplacian(g, cv2.CV_32F).var()
+        if k not in best or sharp > best[k][0]:
+            best[k] = (sharp, i, g)
+    views = []
+    for _, i, g in best.values():
+        f = frames[i].fine or frames[i]  # details sit on edges, where the plain depth picture says little
+        d = clean(*f.depth(), far=s.far, jump=0.02)
+        w, h = f.size
+        u, v = (x.ravel() for x in np.meshgrid(np.linspace(0, w - 1, 20).astype(int), np.linspace(0, h - 1, 15).astype(int)))
+        views.append((i, f, d, match.prepare(g, f.pose), _lift(f, d, u + 0.5, v + 0.5)))
+    # Which photos look at the same things? Ask the nearest few of each.
+    n = len(views)
+    same = np.zeros((n, n))
+    for a, (_, fa, _, _, (p, _, ok)) in enumerate(views):
+        for b, (_, fb, d, _, _) in enumerate(views):
+            if abs(fa.time - fb.time) < 2 * s.piece_s or fa.pose[:3, 2] @ fb.pose[:3, 2] < 0.6:
                 continue
-            g = cv2.cvtColor(frames[i].photo(), cv2.COLOR_RGB2GRAY)
-            if g.shape[1] > 1280:
-                g = cv2.resize(g, None, fx=1280 / g.shape[1], fy=1280 / g.shape[1], interpolation=cv2.INTER_AREA)
-            sharp = cv2.Laplacian(g, cv2.CV_32F).var()
-            if best is None or sharp > best[0]:
-                best = (sharp, i, g)
-        if best is None:
-            continue
-        _, i, g = best
-        f = frames[i]
-        kp, de = sift.detectAndCompute(g, None)
-        if de is None or len(kp) < 20:
-            continue
-        uv = np.array([k.pt for k in kp]) + 0.5
-        d, c = f.depth()
-        d = clean(d, c, far=s.far, jump=0.02)
-        x = uv * (f.size[0] / g.shape[1])
-        iu, iv = np.clip(x[:, 0].astype(int), 0, f.size[0] - 1), np.clip(x[:, 1].astype(int), 0, f.size[1] - 1)
-        z = d[iv, iu]
-        ok = z > 0
-        P = np.c_[(x[:, 0] - f.K[0, 2]) / f.K[0, 0] * z, (x[:, 1] - f.K[1, 2]) / f.K[1, 1] * z, z][ok]
-        way = P @ f.pose[:3, :3].T
-        de = np.sqrt(de[ok] / (np.abs(de[ok]).sum(1, keepdims=True) + 1e-9)).astype(np.float32)
-        seen.append((a, way + f.pose[:3, 3], de, f.pose, np.c_[way, way / P[:, 2:]]))
-    m = cv2.BFMatcher(cv2.NORM_L2)
+            q = (p[ok] - fb.pose[:3, 3]) @ fb.pose[:3, :3]
+            q = q[q[:, 2] > 0.2]
+            u, v = q[:, 0] / q[:, 2] * fb.K[0, 0] + fb.K[0, 2], q[:, 1] / q[:, 2] * fb.K[1, 1] + fb.K[1, 2]
+            k = (u > 0) & (u < fb.size[0]) & (v > 0) & (v < fb.size[1])
+            r = d[v[k].astype(int), u[k].astype(int)]
+            same[a, b] = ((r > 0) & (np.abs(r - q[k, 2]) < 0.35)).sum() / len(p)
+    same = np.minimum(same, same.T)
+    ask = {(min(a, b), max(a, b)) for a in range(n) for b in np.argsort(-same[a])[: s.photo_partners] if same[a, b] > 0.1}
     out = []
-    for x in range(len(seen)):
-        for y in range(x + 1, len(seen)):
-            a, pa, da, Ta, wa = seen[x]
-            b, pb, db, Tb, wb = seen[y]
-            if b - a < 2 or Ta[:3, 2] @ Tb[:3, 2] < 0.6 or len(pa) < 12 or len(pb) < 12:
-                continue
-            # Skip pairs whose views do not even come near each other.
-            if np.median(cKDTree(pa).query(pb[:: max(1, len(pb) // 100)])[0]) > 0.6:
-                continue
-            k = [(q[0].queryIdx, q[0].trainIdx) for q in m.knnMatch(da, db, 2) if len(q) == 2 and q[0].distance < 0.8 * q[1].distance]
-            if len(k) < 8:
-                continue
-            k = np.array(k)
-            A, B = pa[k[:, 0]], pb[k[:, 1]]
-            keep = _agree(A, B)
-            if keep.sum() >= 8 and np.linalg.norm(np.median((A - B)[keep], 0)) < 0.4:
-                out.append((a, b, A[keep], B[keep], wa[k[keep, 0]], wb[k[keep, 1]]))
-    log(f"  photos: {len(seen)} used, {len(out)} pairs share details, {sum(len(o[2]) for o in out)} matches")
+    for a, b in sorted(ask):
+        (i, fa, da, pa, _), (j, fb, db, pb, _) = views[a], views[b]
+        ua, ub = match(pa, pb)  # places in the two photos, as a share of their width
+        (A, va, oka), (B, vb, okb) = (_lift(f, d, *(u.T * f.size[0])) for f, d, u in ((fa, da, ua), (fb, db, ub)))
+        ok = oka & okb
+        if ok.sum() < 10:
+            continue
+        A, B, va, vb = A[ok], B[ok], va[ok], vb[ok]
+        k = _agree(A, B)
+        if k.sum() >= max(10, 0.25 * len(k)) and np.linalg.norm(np.median((A - B)[k], 0)) < 0.4:
+            out.append((i, j, A[k], B[k], va[k], vb[k]))
+    log(f"  photos: {n} used, {len(out)} of {len(ask)} pairs share details, {sum(len(o[2]) for o in out)} matches")
     return out
+
+
+def _lift(f, d, u, v):
+    """Places in the picture to places in the world, and how they move if the depth is a little wrong."""
+    z = d[np.clip(v.astype(int), 0, f.size[1] - 1), np.clip(u.astype(int), 0, f.size[0] - 1)]
+    ray = np.c_[(u - f.K[0, 2]) / f.K[0, 0], (v - f.K[1, 2]) / f.K[1, 1], np.ones(len(u))] @ f.pose[:3, :3].T
+    way = ray * z[:, None]
+    return way + f.pose[:3, 3], np.c_[way, ray], z > 0
 
 
 def _agree(A, B, tol=0.03, tries=400):
@@ -181,20 +183,27 @@ def rigid(a, b):
     return R, cb - R @ ca
 
 
-def correct(frames, s: Settings = Settings(), log=print):
-    """New camera poses for all frames, and a report with the depth sensor's own error."""
+def correct(frames, s: Settings = Settings(), log=print, match=None, pulls=None):
+    """New camera poses for all frames, and a report with the depth sensor's own error.
+
+    `match` finds the details that two photos share, see match.py. `pulls` skips that, if it was done before.
+    """
     pieces = cut(frames, s.piece_s)
-    clouds = []
+    clouds, calm = [], calmness(frames)
     for idx in pieces:
         got = [points_of(frames[i], s.far) for i in idx]
         p, n, w, v = (np.concatenate(x) for x in zip(*got))
+        w = w * np.repeat(calm[idx], [len(g[0]) for g in got])
         clouds.append(average(p, n, w, s.cell, v) if len(p) else [np.zeros((0, 3)), np.zeros((0, 3)), np.zeros((0, 6))])
     N = len(pieces)
     mid = np.array([np.mean([frames[i].time for i in idx]) for idx in pieces])
     c0 = np.array([frames[idx[len(idx) // 2]].pose[:3, 3] for idx in pieces])  # turn about the camera's place
     R = np.tile(np.eye(3), (N, 1, 1))
     t = np.zeros((N, 3))  # x -> R (x - c0) + c0 + t
-    pulls = photo_pulls(frames, pieces, s, log) if s.use_photos else []
+    if pulls is None:
+        pulls = photo_pulls(frames, s, match, log) if match else []
+    of = {i: k for k, idx in enumerate(pieces) for i in idx}
+    pulls = [(of[i], of[j], *x, *(1 / calm[[i, j]])) for i, j, *x in pulls if i in of and j in of and of[i] != of[j]]
     first = np.array([0.0, s.offset_mm / 1000])
     bias = first.copy()  # true depth = read depth * (1 + bias[0]) + bias[1]
     fix = lambda x, v: x + bias[0] * v[:, :3] + bias[1] * v[:, 3:]
@@ -257,18 +266,24 @@ def correct(frames, s: Settings = Settings(), log=print):
                 res.append(np.abs(r))
                 pairs += 1
         far = []
-        for a, b, A, B, va, vb in pulls:
+        for a, b, A, B, va, vb, ha, hb in pulls:
             A, B = move(a, fix(A, va)), move(b, fix(B, vb))
-            dv = np.c_[vb[:, :3] @ R[b].T - va[:, :3] @ R[a].T, vb[:, 3:] @ R[b].T - va[:, 3:] @ R[a].T]
             r = B - A
-            l = np.linalg.norm(r, axis=1)
-            far.append(l)
-            w = 1 / (1 + (l / 0.03) ** 2) ** 2 * s.photo_worth / (s.photo_mm / 1000) ** 2
+            far.append(np.linalg.norm(r, axis=1))
+            # How sure each match is, in every direction: the two lines of sight are the weak ones.
+            side, along = (s.photo_side_mm / 1000) ** 2 / 2, (s.photo_mm / 1000) ** 2 / 2
+            C = np.zeros((len(A), 3, 3))
+            for v, k, haste in ((va, a, ha), (vb, b, hb)):  # a photo taken in haste is blurred, and its place less sure
+                d = v[:, :3] @ R[k].T
+                d /= np.linalg.norm(d, axis=1, keepdims=True)
+                C += haste * (side * np.eye(3) + (along - side) * d[:, :, None] * d[:, None, :])
+            L = np.linalg.cholesky(np.linalg.inv(C))
+            z = np.einsum("nij,ni->nj", L, r)
+            w = s.photo_worth / (1 + (z**2).sum(1) / s.photo_doubt**2) ** 2
             Sa, Sb = -skew(A - c0[a] - t[a]), -skew(B - c0[b] - t[b])
             for ax in range(3):
-                e = np.zeros((len(A), 3))
-                e[:, ax] = 1
-                add(a, b, -np.c_[Sa[:, ax], e], np.c_[Sb[:, ax], e], r[:, ax], w, dv[:, [ax, ax + 3]])
+                e = L[:, :, ax]
+                add(a, b, -np.c_[np.einsum("ni,nij->nj", e, Sa), e], np.c_[np.einsum("ni,nij->nj", e, Sb), e], z[:, ax], w)
         # Neighbours in time hold on to each other, more loosely the longer the gap.
         for a in range(N - 1):
             b = a + 1
