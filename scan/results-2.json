@@ -1,0 +1,503 @@
+{
+ "note": "Measured on public recordings (ARKitScenes), a tablet scan against a laser scan. Lengths in mm, shares in percent. See RESULT-2.md.",
+ "five_closed_rooms_together": {
+  "first_method": {
+   "surface_mm_half": 6.7,
+   "surface_within_2cm": 82.3,
+   "tape_mm_half": 8.4,
+   "tape_mm_90": 26.6,
+   "found_2cm": 82.7
+  },
+  "new_method": {
+   "surface_mm_half": 6.1,
+   "surface_within_2cm": 82.6,
+   "tape_mm_half": 7.2,
+   "tape_mm_90": 24.9,
+   "found_2cm": 85.3
+  },
+  "apple_mesh": {
+   "surface_mm_half": 15.5,
+   "surface_within_2cm": 59.4,
+   "tape_mm_half": 20.1,
+   "tape_mm_90": 50.8,
+   "found_2cm": 63.5
+  },
+  "new_method_with_voting": {
+   "note": "made after these results were known",
+   "surface_mm_half": 5.9,
+   "surface_within_2cm": 84.1,
+   "tape_mm_half": 7.2,
+   "tape_mm_90": 22.3,
+   "found_2cm": 83.8
+  }
+ },
+ "rooms": {
+  "42897559": {
+   "first_method": {
+    "surface_mm_half": 6.42,
+    "surface_within_2cm": 81.2,
+    "tape_mm_half": 7.99,
+    "tape_mm_90": 38.43,
+    "facing_mm_middle": -0.3,
+    "found_2cm": 82.85,
+    "found_5cm": 95.08,
+    "not_judged": 6.67
+   },
+   "new_method": {
+    "surface_mm_half": 6.5,
+    "surface_within_2cm": 79.85,
+    "tape_mm_half": 8.61,
+    "tape_mm_90": 38.2,
+    "facing_mm_middle": 3.01,
+    "found_2cm": 85.9,
+    "found_5cm": 96.81,
+    "not_judged": 7.39
+   },
+   "new_method_with_voting": {
+    "surface_mm_half": 6.55,
+    "surface_within_2cm": 81.4,
+    "tape_mm_half": 8.31,
+    "tape_mm_90": 32.17,
+    "facing_mm_middle": 2.47,
+    "found_2cm": 85.56,
+    "found_5cm": 95.88,
+    "not_judged": 7.6
+   },
+   "apple_mesh": {
+    "surface_mm_half": 13.85,
+    "surface_within_2cm": 64.42,
+    "tape_mm_half": 19.8,
+    "tape_mm_90": 45.04,
+    "facing_mm_middle": -11.37,
+    "found_2cm": 70.79,
+    "found_5cm": 95.31,
+    "not_judged": 12.13
+   }
+  },
+  "47332901": {
+   "first_method": {
+    "surface_mm_half": 6.34,
+    "surface_within_2cm": 82.43,
+    "tape_mm_half": 7.47,
+    "tape_mm_90": 17.94,
+    "facing_mm_middle": -1.84,
+    "found_2cm": 83.45,
+    "found_5cm": 93.11,
+    "not_judged": 7.63
+   },
+   "new_method": {
+    "surface_mm_half": 5.85,
+    "surface_within_2cm": 83.43,
+    "tape_mm_half": 7.16,
+    "tape_mm_90": 16.25,
+    "facing_mm_middle": -2.45,
+    "found_2cm": 84.78,
+    "found_5cm": 93.3,
+    "not_judged": 8.07
+   },
+   "new_method_with_voting": {
+    "surface_mm_half": 5.64,
+    "surface_within_2cm": 86.68,
+    "tape_mm_half": 6.98,
+    "tape_mm_90": 15.08,
+    "facing_mm_middle": -3.19,
+    "found_2cm": 84.84,
+    "found_5cm": 93.36,
+    "not_judged": 7.46
+   },
+   "apple_mesh": {
+    "surface_mm_half": 17.25,
+    "surface_within_2cm": 54.92,
+    "tape_mm_half": 17.74,
+    "tape_mm_90": 41.2,
+    "facing_mm_middle": 1.53,
+    "found_2cm": 66.43,
+    "found_5cm": 91.67,
+    "not_judged": 12.92
+   }
+  },
+  "42446529": {
+   "first_method": {
+    "surface_mm_half": 7.2,
+    "surface_within_2cm": 84.67,
+    "tape_mm_half": 8.58,
+    "tape_mm_90": 31.88,
+    "facing_mm_middle": -1.63,
+    "found_2cm": 84.45,
+    "found_5cm": 95.07,
+    "not_judged": 9.32
+   },
+   "new_method": {
+    "surface_mm_half": 7.28,
+    "surface_within_2cm": 83.16,
+    "tape_mm_half": 8.41,
+    "tape_mm_90": 30.38,
+    "facing_mm_middle": -1.72,
+    "found_2cm": 85.57,
+    "found_5cm": 95.74,
+    "not_judged": 9.66
+   },
+   "new_method_with_voting": {
+    "surface_mm_half": 7.1,
+    "surface_within_2cm": 84.78,
+    "tape_mm_half": 8.46,
+    "tape_mm_90": 24.23,
+    "facing_mm_middle": -3.24,
+    "found_2cm": 82.23,
+    "found_5cm": 94.0,
+    "not_judged": 8.72
+   },
+   "apple_mesh": {
+    "surface_mm_half": 17.21,
+    "surface_within_2cm": 55.42,
+    "tape_mm_half": 25.11,
+    "tape_mm_90": 76.11,
+    "facing_mm_middle": 19.65,
+    "found_2cm": 60.1,
+    "found_5cm": 85.86,
+    "not_judged": 20.7
+   }
+  },
+  "42445441": {
+   "first_method": {
+    "surface_mm_half": 6.08,
+    "surface_within_2cm": 86.24,
+    "tape_mm_half": 7.33,
+    "tape_mm_90": 17.68,
+    "facing_mm_middle": -6.12,
+    "found_2cm": 86.45,
+    "found_5cm": 96.61,
+    "not_judged": 5.29
+   },
+   "new_method": {
+    "surface_mm_half": 4.45,
+    "surface_within_2cm": 86.06,
+    "tape_mm_half": 4.78,
+    "tape_mm_90": 11.93,
+    "facing_mm_middle": 1.58,
+    "found_2cm": 90.08,
+    "found_5cm": 97.34,
+    "not_judged": 6.38
+   },
+   "new_method_with_voting": {
+    "surface_mm_half": 4.34,
+    "surface_within_2cm": 84.94,
+    "tape_mm_half": 4.88,
+    "tape_mm_90": 13.14,
+    "facing_mm_middle": 2.5,
+    "found_2cm": 86.65,
+    "found_5cm": 96.61,
+    "not_judged": 6.55
+   },
+   "apple_mesh": {
+    "surface_mm_half": 14.68,
+    "surface_within_2cm": 63.21,
+    "tape_mm_half": 21.35,
+    "tape_mm_90": 50.0,
+    "facing_mm_middle": -19.41,
+    "found_2cm": 66.26,
+    "found_5cm": 91.1,
+    "not_judged": 9.98
+   }
+  },
+  "47895350": {
+   "first_method": {
+    "surface_mm_half": 8.12,
+    "surface_within_2cm": 76.73,
+    "tape_mm_half": 11.36,
+    "tape_mm_90": 38.2,
+    "facing_mm_middle": -7.53,
+    "found_2cm": 76.25,
+    "found_5cm": 93.09,
+    "not_judged": 9.86
+   },
+   "new_method": {
+    "surface_mm_half": 6.55,
+    "surface_within_2cm": 80.53,
+    "tape_mm_half": 8.92,
+    "tape_mm_90": 27.56,
+    "facing_mm_middle": -3.7,
+    "found_2cm": 79.97,
+    "found_5cm": 95.01,
+    "not_judged": 9.95
+   },
+   "new_method_with_voting": {
+    "surface_mm_half": 6.27,
+    "surface_within_2cm": 82.54,
+    "tape_mm_half": 8.51,
+    "tape_mm_90": 25.83,
+    "facing_mm_middle": -4.44,
+    "found_2cm": 79.76,
+    "found_5cm": 95.07,
+    "not_judged": 10.09
+   },
+   "apple_mesh": {
+    "surface_mm_half": 15.77,
+    "surface_within_2cm": 58.95,
+    "tape_mm_half": 18.27,
+    "tape_mm_90": 41.77,
+    "facing_mm_middle": -11.49,
+    "found_2cm": 54.01,
+    "found_5cm": 78.43,
+    "not_judged": 22.0
+   }
+  }
+ },
+ "first_test_measured_again": {
+  "together": {
+   "first_method": {
+    "surface_mm_half": 5.7,
+    "surface_within_2cm": 83.3,
+    "tape_mm_half": 6.0,
+    "tape_mm_90": 23.4,
+    "found_2cm": 79.7
+   },
+   "apple_mesh": {
+    "surface_mm_half": 14.4,
+    "surface_within_2cm": 63.3,
+    "tape_mm_half": 19.8,
+    "tape_mm_90": 50.2,
+    "found_2cm": 68.8
+   }
+  },
+  "rooms": {
+   "42446038": {
+    "first_method": {
+     "surface_mm_half": 4.67,
+     "surface_within_2cm": 83.44,
+     "tape_mm_half": 3.8,
+     "tape_mm_90": 10.68,
+     "facing_mm_middle": -0.85,
+     "found_2cm": 86.17,
+     "found_5cm": 95.14,
+     "not_judged": 34.47
+    },
+    "apple_mesh": {
+     "surface_mm_half": 15.24,
+     "surface_within_2cm": 61.69,
+     "tape_mm_half": 21.0,
+     "tape_mm_90": 46.48,
+     "facing_mm_middle": -11.5,
+     "found_2cm": 71.35,
+     "found_5cm": 95.31,
+     "not_judged": 36.33
+    }
+   },
+   "42897528": {
+    "first_method": {
+     "surface_mm_half": 5.97,
+     "surface_within_2cm": 85.91,
+     "tape_mm_half": 6.98,
+     "tape_mm_90": 20.13,
+     "facing_mm_middle": 3.34,
+     "found_2cm": 81.45,
+     "found_5cm": 92.95,
+     "not_judged": 6.73
+    },
+    "apple_mesh": {
+     "surface_mm_half": 12.44,
+     "surface_within_2cm": 70.17,
+     "tape_mm_half": 18.18,
+     "tape_mm_90": 41.93,
+     "facing_mm_middle": -9.28,
+     "found_2cm": 73.88,
+     "found_5cm": 95.45,
+     "not_judged": 11.28
+    }
+   },
+   "47429971": {
+    "first_method": {
+     "surface_mm_half": 6.73,
+     "surface_within_2cm": 80.58,
+     "tape_mm_half": 9.01,
+     "tape_mm_90": 39.5,
+     "facing_mm_middle": -4.92,
+     "found_2cm": 71.57,
+     "found_5cm": 90.8,
+     "not_judged": 7.74
+    },
+    "apple_mesh": {
+     "surface_mm_half": 16.09,
+     "surface_within_2cm": 57.92,
+     "tape_mm_half": 21.65,
+     "tape_mm_90": 67.51,
+     "facing_mm_middle": -17.32,
+     "found_2cm": 61.26,
+     "found_5cm": 84.58,
+     "not_judged": 20.04
+    }
+   }
+  }
+ },
+ "with_the_wrongly_assembled_laser": {
+  "note": "What we measured first. The stations of the laser were turned against each other.",
+  "five_closed_rooms_together": {
+   "new_method": {
+    "surface_mm_half": 6.7,
+    "surface_within_2cm": 77.2,
+    "tape_mm_half": 7.6,
+    "tape_mm_90": 29.7,
+    "found_2cm": 68.3
+   },
+   "apple_mesh": {
+    "surface_mm_half": 15.6,
+    "surface_within_2cm": 58.0,
+    "tape_mm_half": 21.4,
+    "tape_mm_90": 52.7,
+    "found_2cm": 54.2
+   }
+  },
+  "rooms": {
+   "42897559": {
+    "first_method": {
+     "surface_mm_half": 6.01,
+     "surface_within_2cm": 84.54,
+     "tape_mm_half": 7.32,
+     "tape_mm_90": 30.66,
+     "facing_mm_middle": 0.21,
+     "found_2cm": 87.12,
+     "found_5cm": 96.5,
+     "not_judged": 18.84
+    },
+    "new_method": {
+     "surface_mm_half": 6.03,
+     "surface_within_2cm": 82.54,
+     "tape_mm_half": 8.23,
+     "tape_mm_90": 32.93,
+     "facing_mm_middle": 3.52,
+     "found_2cm": 90.21,
+     "found_5cm": 98.05,
+     "not_judged": 18.8
+    },
+    "apple_mesh": {
+     "surface_mm_half": 12.9,
+     "surface_within_2cm": 66.61,
+     "tape_mm_half": 19.61,
+     "tape_mm_90": 43.16,
+     "facing_mm_middle": -12.97,
+     "found_2cm": 73.41,
+     "found_5cm": 96.74,
+     "not_judged": 26.6
+    }
+   },
+   "47332901": {
+    "first_method": {
+     "surface_mm_half": 6.55,
+     "surface_within_2cm": 80.9,
+     "tape_mm_half": 7.03,
+     "tape_mm_90": 16.96,
+     "facing_mm_middle": -0.96,
+     "found_2cm": 88.92,
+     "found_5cm": 97.31,
+     "not_judged": 16.35
+    },
+    "new_method": {
+     "surface_mm_half": 6.02,
+     "surface_within_2cm": 81.56,
+     "tape_mm_half": 6.69,
+     "tape_mm_90": 15.69,
+     "facing_mm_middle": -1.73,
+     "found_2cm": 89.98,
+     "found_5cm": 97.53,
+     "not_judged": 16.64
+    },
+    "apple_mesh": {
+     "surface_mm_half": 18.12,
+     "surface_within_2cm": 53.26,
+     "tape_mm_half": 17.81,
+     "tape_mm_90": 41.51,
+     "facing_mm_middle": 3.51,
+     "found_2cm": 70.38,
+     "found_5cm": 95.22,
+     "not_judged": 20.95
+    }
+   },
+   "42446529": {
+    "first_method": {
+     "surface_mm_half": 7.37,
+     "surface_within_2cm": 79.73,
+     "tape_mm_half": 9.19,
+     "tape_mm_90": 32.27,
+     "facing_mm_middle": -1.98,
+     "found_2cm": 60.68,
+     "found_5cm": 72.18,
+     "not_judged": 23.83
+    },
+    "new_method": {
+     "surface_mm_half": 7.77,
+     "surface_within_2cm": 78.38,
+     "tape_mm_half": 9.28,
+     "tape_mm_90": 30.28,
+     "facing_mm_middle": -2.38,
+     "found_2cm": 60.88,
+     "found_5cm": 72.47,
+     "not_judged": 24.36
+    },
+    "apple_mesh": {
+     "surface_mm_half": 18.41,
+     "surface_within_2cm": 52.63,
+     "tape_mm_half": 27.97,
+     "tape_mm_90": 79.54,
+     "facing_mm_middle": 17.45,
+     "found_2cm": 42.87,
+     "found_5cm": 65.46,
+     "not_judged": 34.4
+    }
+   },
+   "42445441": {
+    "first_method": {
+     "surface_mm_half": 6.14,
+     "surface_within_2cm": 82.02,
+     "tape_mm_half": 7.14,
+     "tape_mm_90": 16.6,
+     "facing_mm_middle": -6.44,
+     "found_2cm": 75.41,
+     "found_5cm": 83.56,
+     "not_judged": 26.11
+    },
+    "new_method": {
+     "surface_mm_half": 4.71,
+     "surface_within_2cm": 81.61,
+     "tape_mm_half": 4.51,
+     "tape_mm_90": 10.59,
+     "facing_mm_middle": 0.58,
+     "found_2cm": 77.83,
+     "found_5cm": 83.95,
+     "not_judged": 27.71
+    },
+    "apple_mesh": {
+     "surface_mm_half": 14.79,
+     "surface_within_2cm": 61.23,
+     "tape_mm_half": 22.07,
+     "tape_mm_90": 44.02,
+     "facing_mm_middle": -21.52,
+     "found_2cm": 61.29,
+     "found_5cm": 80.41,
+     "not_judged": 30.13
+    }
+   },
+   "47895350": {
+    "new_method": {
+     "surface_mm_half": 12.45,
+     "surface_within_2cm": 61.8,
+     "tape_mm_half": 16.37,
+     "tape_mm_90": 44.66,
+     "facing_mm_middle": 7.72,
+     "found_2cm": 22.61,
+     "found_5cm": 33.64,
+     "not_judged": 50.87
+    },
+    "apple_mesh": {
+     "surface_mm_half": 16.01,
+     "surface_within_2cm": 56.38,
+     "tape_mm_half": 22.94,
+     "tape_mm_90": 55.4,
+     "facing_mm_middle": 13.28,
+     "found_2cm": 22.81,
+     "found_5cm": 36.78,
+     "not_judged": 57.47
+    }
+   }
+  }
+ }
+}

@@ -22,13 +22,15 @@ recording on a Mac and writes what the screen would have shown.
 The 3D view hides behind the camera picture now. The button "3D" shows it.
 
 **Do the colours tell the truth?** We played three public recordings that come with a laser scan of the room, and looked at how far the recorded surface is from the laser's.
-They are fast recordings, so only 2 to 10 % of the surface came out as "done". The app's logic ran on a Mac here; the recordings and the laser are real.
+They are fast recordings, so only 3 to 10 % of the surface came out as "done". The app's logic ran on a Mac here; the recordings and the laser are real.
 
 | | Within 2 cm of the laser | More than 5 cm off, or missing |
 |---|---:|---:|
-| "Done" | 90 to 97 % | 0.1 to 1.2 % |
-| Amber | 84 to 95 % | 0.1 to 2.9 % |
-| Striped, but seen a little | 60 to 74 % | 9 to 21 % |
+| "Done" | 91 to 94 % | 0 to 0.5 % |
+| Amber | 82 to 93 % | 0.3 to 0.5 % |
+| Striped, but seen a little | 60 to 71 % | 12 to 16 % |
+
+*Corrected on 1 January 2027, a few hours after we first published it: [the laser had been put together wrongly](../RESULT-2.md#we-had-put-the-laser-together-wrongly).*
 
 **Bare wall (0.3.1).** With nothing but white wall in the picture, the phone can lose its place without noticing. In a real scan of nine minutes that happened three times, by up to
 13 cm, and built pieces of a second wall. Now the app says "Only bare wall: keep an edge or a thing in view". On that recording it would have warned all three times, and in 6 % of all

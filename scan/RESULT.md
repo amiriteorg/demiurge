@@ -1,5 +1,9 @@
 # Result: how good can a phone scan of a home be?
 
+> **Correction, 1 January 2027.** We had put the laser together wrongly: its stations were turned against each other. Measured again with the right laser, the new method has a tape error of 6.0 mm in half of all
+> cases (as below) and **23.4 mm** in nine of ten (not 27.0), and it finds **79.7 %** (not 75.5). Apple's mesh: 19.8 mm, 50.2 mm and 68.8 %. The verdict stays: one mark of three. Bonk Scan wasn't measured
+> again, so don't rely on that comparison. Everything below is as it was published. [What happened](RESULT-2.md#we-had-put-the-laser-together-wrongly)
+
 31 December 2026. The forecast is [`PREDICTION.md`](PREDICTION.md). Three rooms stayed closed until the method was finished and committed (`3c744a3`), and were then scored once.
 All numbers are measured, on public recordings, not in our rooms: a tablet's scan against a laser's.
 

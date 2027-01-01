@@ -160,7 +160,7 @@ ten free movements to find out what has changed, then commits its odds. "I can't
 without a spring. It can start as soon as rung 2 has passed. [How](docs/rung-2.md#the-shoulder-test).
 
 **A body works in a copy of the home before it is bought.** [Our scan](scan/README.md) is good enough for that: in public rooms that it had never
-seen, distances were off by less than 6 mm in half of all cases. One in ten was off by more than 27 mm, so [it failed two of its three marks](scan/RESULT.md),
+seen, distances were off by about 7 mm or less in half of all cases. One in ten was off by 25 mm or more, so [it failed two of its three marks](scan/RESULT-2.md),
 and every size that matters is checked with a tape. To grasp by, it isn't good enough: there the robot looks again with its own camera.
 
 **Then a body that fits a home.** [Our design](robot/README.md) (*proposed*, only simulated) is 53 cm wide and weighs 55 kg: a small base that

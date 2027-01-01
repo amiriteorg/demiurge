@@ -3,38 +3,40 @@
 A phone recording goes in, a measured copy of the rooms comes out. It is made for one job: to design a robot for a home, and later to let the robot
 [rehearse its moves in the copy](../research/research_notes/Household%20robot/25_planning_in_a_scanned_home.md).
 
-**How good is it?** On three public rooms that it had never seen, compared with a laser:
+**How good is it?** On five public rooms that it had never seen, compared with a laser:
 
-| | Mark | New | Bonk Scan before |
+| | Mark | Our scan | Apple's own mesh |
 |---|---|---|---|
-| Error of a distance between two walls or surfaces, half are below | 10 mm | **6 mm** | 13 mm |
-| The same, nine of ten are below | 20 mm | **27 mm, fails** | 40 mm |
-| Found, of what the camera looked at | 90 % | **76 %, fails** | 79 % |
+| Error of a distance between two walls or surfaces, half are below | 10 mm | **7 mm** | 20 mm |
+| The same, nine of ten are below | 20 mm | **25 mm, fails** | 51 mm |
+| Found, of what the camera looked at | 90 % | **85 %, fails** | 64 % |
 
-The first failure comes from one large room, where the phone lost its way by 15 cm. So scan one room at a time. [All results](RESULT.md)
+Three of the five rooms fail the second mark, and two pass it. So measure what matters with a tape as well. [All results](RESULT-2.md), and [the first test](RESULT.md)
 
 ![The old shape, the new shape, the painted copy, and a real photo that was kept out of it](example.jpg)
 
 *A public room from [ARKitScenes](https://github.com/apple/ARKitScenes) (Apple Inc.).*
 
-It continues [Bonk Scan](../archive/README.md): the phone app stays the same, and this replaces what happens to the recording afterwards. Everything runs on your
-own computer. Nothing is uploaded.
+It continues [Bonk Scan](../archive/README.md), with [a better phone app](app/README.md) and a new way to turn the recording into rooms. Everything runs on your
+own computer. Nothing is uploaded. The first run downloads two free models (1.5 GB) from Hugging Face.
 
 ## Make a scan
 
-You need an iPhone Pro or iPad Pro with a depth sensor, and the Bonk Scan app.
+You need an iPhone Pro or iPad Pro with a depth sensor, and [the Bonk Scan app](app/README.md), version 0.3.
 
 1. **Turn on all lights and open all inner doors.** Close curtains if the sun comes in. A mirror always looks like a hole into another room.
 2. **Measure one distance with a tape,** wall to wall, 3 m or more. Write it down. It is the only check that doesn't come from the phone.
-3. **Walk slowly,** about one step a second, 1 to 2 m from what you scan. When the app says "Slow down", stop for a moment.
-4. **Each room twice.** First once around along the walls, looking into the room. Then again the other way, looking at the walls. End where you began: closed loops
-   take the drift out.
+3. **Move calmly,** 1 to 2 m from what you scan. A full turn takes 20 seconds or more, a step takes a second. When the app says "Slower", stop for a moment. Of everything here
+   this matters most: fast recordings had worse sizes and blurred photos. Dark stripes in the picture are still missing, amber needs another calm pass.
+   On a bare wall, keep an edge or a thing in view, or the phone loses its place.
+4. **Each room twice.** First once around along the walls, looking into the room. Then again the other way, looking at the walls. End where you began, until the app says "Back at the
+   start": closed loops take the drift out.
 5. **Go close, about 60 cm, to what the robot will use:** worktops, sink, dishwasher and washing machine (open and closed), shelves, door handles, door frames.
 6. **Get the floor,** also under the table and in the corners. It decides where the robot can go.
-7. **One recording per room or two,** at most 5 minutes each. Stand still in every doorway for a moment, so that the rooms can be joined. If the phone gets hot, it stops
-   taking photos: pause until it is cool.
-8. **Get the recordings off the phone.** In the Files app: On My iPhone, Bonk Scan, Captures. Send the newest `.bonkcap` **and** the `.photos` with the same name to the Mac
-   by AirDrop. The app keeps only the eight newest recordings and deletes older ones by itself.
+7. **One recording per room or two,** at most 5 minutes each. Stand still in every doorway for a moment, so that the rooms can be joined. If the phone gets hot, it takes
+   fewer photos: pause until it is cool.
+8. **Finish, then "Send to Mac".** That is one `.scan` file, about 200 MB a minute, by AirDrop. Old recordings stay on the phone until you delete them: in the Files app, On My iPhone,
+   Bonk Scan, Captures.
 
 **A scan of a home is private.** It goes into no repository, onto no server, and to no scan company.
 
@@ -42,9 +44,12 @@ You need an iPhone Pro or iPad Pro with a depth sensor, and the Bonk Scan app.
 
 ```sh
 cd scan
-uv run --python 3.12 --with-requirements requirements.txt python scan.py my-scan.bonkcap out/
+uv run --python 3.12 --with-requirements requirements.txt python scan.py my-room.scan out/
 uv run --python 3.12 --with-requirements requirements.txt python measure.py out/ --width 0.53 --turn 0.735
 ```
+
+The first command takes about 3 seconds per photo on a Mac with an M3 Pro, so a quarter of an hour for a room of two minutes. Longer recordings take half an hour to an hour. `--model small` is much faster and nearly as good. `--plain` uses no
+learned model. Recordings of the older app (`.bonkcap`, with its `.photos` beside it) work too.
 
 | File | What it is |
 |---|---|
@@ -56,13 +61,16 @@ uv run --python 3.12 --with-requirements requirements.txt python measure.py out/
 
 ## How it works
 
-1. **Take the drift out.** The phone knows its way well for a second and worse over minutes. So the recording is cut into pieces of 1.5 seconds, and all pieces move until
-   the surfaces and photo details that they share agree. [`poses.py`](poses.py)
-2. **Correct the depth sensor.** The one we could test reads about 8 mm too near. Yours may differ: if the distance that you measured with a tape is 1 cm longer than in `sizes.json`, add half of
-   that, 5 mm, and run it again with `--sensor 13`.
-3. **Merge the depth pictures.** Near and square-on readings count more. A surface that few frames saw, or that many looked straight through, is dropped. [`fuse.py`](fuse.py)
-4. **Paint.** Every spot takes its fine detail from the one photo that saw it best, and its colour from all of them, so there are no seams. [`texture.py`](texture.py)
-5. **Measure.** [`measure.py`](measure.py)
+1. **Sharpen the depth.** The sensor has only 256 x 192 dots. For every photo, [a model](https://huggingface.co/depth-anything/prompt-depth-anything-vitl-hf) that runs on your computer looks at the photo and the sensor's
+   depth together and draws a finer depth picture. Its shapes are right, its distances are about 2 cm off, so each picture is moved back onto the sensor's readings. [`sharpen.py`](sharpen.py)
+2. **Take the drift out.** The phone knows its way well for a second and worse over minutes. So the recording is cut into pieces of 1.5 seconds, and all pieces move until
+   the surfaces and photo details that they share agree. [A second model](https://huggingface.co/zju-community/efficientloftr) finds those details, also on plain walls. [`match.py`](match.py), [`poses.py`](poses.py)
+3. **Correct the depth sensor.** The one we could test reads about 8 mm too near. Yours may differ: if the distance that you measured with a tape is 1 cm longer than in `sizes.json`, add half of
+   that, 5 mm, and run it again with `--sensor 13`. Then it stays at exactly that.
+4. **Let the pictures vote.** In front of a bare wall the phone can slip by 10 cm within a second. Pictures that most others contradict are left out. [`fit.py`](fit.py)
+5. **Merge the depth pictures.** Near, square-on, calm and sharpened readings count more. A surface that few frames saw, or that many looked straight through, is dropped. [`fuse.py`](fuse.py)
+6. **Paint.** Every spot takes its fine detail from the one photo that saw it best, and its colour from all of them, so there are no seams. [`texture.py`](texture.py)
+7. **Measure.** [`measure.py`](measure.py)
 
 ## What we learned from other tools
 
@@ -79,5 +87,6 @@ engine's summary.
 
 ## Files
 
-[`PREDICTION.md`](PREDICTION.md): the forecast, written first. [`RESULT.md`](RESULT.md): what came out. [`evaluate.py`](evaluate.py): the comparison with the laser.
+[`PREDICTION.md`](PREDICTION.md) and [`PREDICTION-2.md`](PREDICTION-2.md): the forecasts, written first. [`RESULT.md`](RESULT.md) and [`RESULT-2.md`](RESULT-2.md): what came out. [`app/`](app/README.md): the phone app.
+[`laser.py`](laser.py) and [`evaluate.py`](evaluate.py): the comparison with the laser.
 [`load.py`](load.py): reads recordings. [`test_scan.py`](test_scan.py): made-up rooms with known sizes.
