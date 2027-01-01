@@ -17,6 +17,7 @@ import open3d as o3d
 
 import poses as ps
 import texture as tx
+from fit import outsiders
 from fuse import calmness, drop_crumbs, fuse
 from load import load
 from match import Learned, Sift
@@ -60,12 +61,16 @@ def process(path, out, texel=0.002, voxel=0.008, photos=True, faces=200_000, set
     P = ps.spread_to(F, few, P)
     log(f"drift taken out: up to {rep['largest_move_mm']} mm and {rep['largest_turn_deg']} degrees; "
         f"depth sensor corrected by {1000 * rep['depth'][1]:+.1f} mm  ({time.time() - t0:.0f} s)")
+    out_of_place = outsiders(F, P, rep["depth"])
+    np.savez(out / "poses.npz", poses=np.array(P), times=np.array([f.time for f in F]), depth=rep["depth"], used=~out_of_place)
+    rep["pictures"], rep["left_out"] = len(F), int(out_of_place.sum())
+    log(f"{rep['left_out']} of {len(F)} pictures left out, because the others contradict them  ({time.time() - t0:.0f} s)")
+    F, P = [f for f, b in zip(F, out_of_place) if not b], [p for p, b in zip(P, out_of_place) if not b]
     m = fuse(F, voxel=voxel, poses=P, bias=rep["depth"], whole=photos)
     m, whole = m if photos else (m, None)
     m = drop_crumbs(m)
     o3d.io.write_triangle_mesh(str(out / "surface.ply"), m)
     log(f"surface: {len(m.triangles)} triangles, {m.get_surface_area():.0f} m2  ({time.time() - t0:.0f} s)")
-    np.savez(out / "poses.npz", poses=np.array(P), times=np.array([f.time for f in F]), depth=rep["depth"])
     held = []
     if photos:
         whole = drop_crumbs(whole)
@@ -97,10 +102,10 @@ if __name__ == "__main__":
     a.add_argument("recording"), a.add_argument("out")
     a.add_argument("--texel", type=float, default=2, help="size of one dot of the texture, mm")
     a.add_argument("--voxel", type=float, default=8, help="size of one cube of the surface, mm")
-    a.add_argument("--sensor", type=float, default=ps.Settings.offset_mm, help="how much too near the depth sensor reads, mm")
+    a.add_argument("--sensor", type=float, help="how much too near your depth sensor reads, mm. Without it, the recording itself decides: about 8")
     a.add_argument("--model", choices=("large", "small"), default="large", help="small is seven times as fast and nearly as good")
     a.add_argument("--plain", action="store_true", help="without learned models: no sharper depth, and fewer details found in the photos")
     a.add_argument("--no-photos", action="store_true", help="use the depth pictures only, and paint nothing")
     a = a.parse_args()
     process(a.recording, a.out, a.texel / 1000, a.voxel / 1000, not a.no_photos,
-            settings=ps.Settings(offset_mm=a.sensor), which=None if a.plain else a.model)
+            settings=None if a.sensor is None else ps.Settings(offset_mm=a.sensor, offset_sd_mm=0.05), which=None if a.plain else a.model)

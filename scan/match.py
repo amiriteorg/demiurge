@@ -1,4 +1,6 @@
 """Finds the same detail in two photos. Everything runs on this computer."""
+import time
+
 import cv2
 import numpy as np
 
@@ -30,6 +32,17 @@ class Sift:
         return a[0][k[:, 0]], b[0][k[:, 1]]
 
 
+def patient(work, tries=6, wait=5.0):
+    """Does `work`, and once more after a pause if the graphics chip was busy: macOS breaks a calculation off when the screen needs the chip."""
+    for i in range(tries):
+        try:
+            return work()
+        except RuntimeError as e:
+            if "MPS" not in str(e) or i == tries - 1:
+                raise
+            time.sleep(wait * 2**i)
+
+
 class Learned:
     """Efficient LoFTR (Apache-2.0): compares whole pictures, so it also works on walls and cupboards without print."""
 
@@ -52,9 +65,13 @@ class Learned:
         x = np.zeros((1, 2, 3, h, w), np.float32)
         for i, (im, _) in enumerate((a, b)):
             x[0, i, :, : im.shape[0], : im.shape[1]] = im / 255
-        with self.torch.no_grad():
-            o = self.net(pixel_values=self.torch.from_numpy(x).to(self.dev))
-        m, s, p = (t[0].float().cpu().numpy() for t in (o.matches, o.matching_scores, o.keypoints))
+
+        def work():
+            with self.torch.no_grad():
+                o = self.net(pixel_values=self.torch.from_numpy(x).to(self.dev))
+            return [t[0].float().cpu().numpy() for t in (o.matches, o.matching_scores, o.keypoints)]
+
+        m, s, p = patient(work)
         ok = (m[0] >= 0) & (s[0] > self.sure)
         return tuple(_turn_back(q * [w, h], k) / 640 for q, k in ((p[0][ok], a[1]), (p[1][m[0][ok].astype(int)], b[1])))
 

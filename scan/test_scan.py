@@ -13,8 +13,9 @@ import numpy as np
 import open3d as o3d
 
 import load
+from fit import outsiders
 from fuse import fuse
-from match import _turn_back, upright
+from match import _turn_back, patient, upright
 from measure import measure
 from poses import Settings, correct
 from sharpen import tie
@@ -69,6 +70,19 @@ def record(m, way, noise=0.004):
         z = np.where(np.isfinite(z), z + rng.normal(0, noise, z.shape), 0).astype(np.float32)
         out.append(load.Frame(i * 0.2, T, K, (w, h), lambda z=z: (z, np.full(z.shape, 2, np.uint8))))
     return out
+
+
+def test_outsiders():
+    """Pictures taken 6 cm away from where the recording says are found, all others stay, also where nobody else looked."""
+    F = record(room(), walk(600)[:360])
+    P = [f.pose.copy() for f in F]
+    for i in range(150, 165):
+        P[i][:3, 3] += [0.04, 0.03, 0.03]
+    bad = outsiders(F, P)
+    print("  left out", np.flatnonzero(bad).tolist())
+    assert bad[150:165].all() and bad.sum() <= 17
+    assert not outsiders(F, [f.pose for f in F]).any()
+    assert not outsiders(F[140:170], P[140:170]).any()
 
 
 def test_sizes():
@@ -143,6 +157,26 @@ def test_sharper_depth():
     assert (t[:, :130] == 1).all() and (t[:, 200:] == 2).all()
 
 
+def test_busy_chip():
+    """A calculation that macOS broke off is done again. Any other error still comes through."""
+    def breaks(*messages):
+        left = list(messages)
+
+        def work():
+            if left:
+                raise RuntimeError(left.pop())
+            return 7
+        return work
+
+    assert patient(breaks("MPS command buffer execution failed", "MPS command buffer execution failed"), wait=0) == 7
+    try:
+        patient(breaks("out of memory"), wait=0)
+    except RuntimeError as e:
+        assert "memory" in str(e)
+    else:
+        raise AssertionError("the error got lost")
+
+
 def test_drift():
     """A tracker that loses its way by 4 cm and 1.5 degrees is put right, to about a centimetre."""
     F = record(room(), walk(200)[:120])
@@ -160,7 +194,7 @@ def test_drift():
 
 
 if __name__ == "__main__":
-    for f in (test_app_file, test_turned_photos, test_sharper_depth, test_drift, test_sizes):
+    for f in (test_app_file, test_turned_photos, test_sharper_depth, test_busy_chip, test_drift, test_outsiders, test_sizes):
         print(f.__name__)
         f()
         print("  passed")

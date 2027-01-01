@@ -9,6 +9,7 @@ The same problem also finds out whether the depth sensor reads too near or too f
 seen from close by and from across the room lands in two places, and the tracker knows how far the phone
 moved in between.
 """
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
 import cv2
@@ -209,7 +210,7 @@ def correct(frames, s: Settings = Settings(), log=print, match=None, pulls=None)
     bias = first.copy()  # true depth = read depth * (1 + bias[0]) + bias[1]
     fix = lambda x, v: x + bias[0] * v[:, :3] + bias[1] * v[:, 3:]
     move = lambda k, x: (x - c0[k]) @ R[k].T + c0[k] + t[k]
-    report = []
+    report, crew = [], ThreadPoolExecutor()
     for tol in s.rounds:
         H = np.zeros((6 * N + 2, 6 * N + 2))
         g = np.zeros(6 * N + 2)
@@ -239,32 +240,34 @@ def correct(frames, s: Settings = Settings(), log=print, match=None, pulls=None)
             g[sa] += Ja.T @ (w * r)
             g[sb] += Jb.T @ (w * r)
 
-        for a in range(N):
-            for b in range(a + 1, N):
-                if not len(P[a]) or not len(P[b]) or np.any(lo[a] > hi[b] + tol) or np.any(lo[b] > hi[a] + tol):
-                    continue
-                few = slice(None, None, max(1, len(P[b]) // 3000))
-                q, e, vb = P[b][few], D[b][few], V[b][few]
-                dist, i = T[a].query(q, distance_upper_bound=max(tol, 1.5 * s.cell))
-                ok = np.isfinite(dist)
-                q, e, i, vb = q[ok], e[ok], i[ok], vb[ok]
-                n = D[a][i]
-                ok = (n * e).sum(1) > 0.9
-                q, i, n, vb = q[ok], i[ok], n[ok], vb[ok]
-                if len(q) < 150:
-                    continue
-                r = ((q - P[a][i]) * n).sum(1)
-                ok = np.abs(r) < tol
-                q, n, r = q[ok], n[ok], r[ok]
-                dv = vb[ok] - V[a][i[ok]]
-                Jd = np.c_[(dv[:, :3] * n).sum(1), (dv[:, 3:] * n).sum(1)]
-                if len(q) < 150:
-                    continue
-                w = (1 - (r / tol) ** 2) ** 2 * s.plane_worth / (s.plane_mm / 1000) ** 2
-                Jb = np.c_[np.cross(q - c0[b] - t[b], n), n]
-                Ja = -np.c_[np.cross(q - c0[a] - t[a], n), n]
-                add(a, b, Ja, Jb, r, w, Jd)
-                res.append(np.abs(r))
+        def touch(ab):
+            a, b = ab
+            few = slice(None, None, max(1, len(P[b]) // 3000))
+            q, e, vb = P[b][few], D[b][few], V[b][few]
+            dist, i = T[a].query(q, distance_upper_bound=max(tol, 1.5 * s.cell))
+            ok = np.isfinite(dist)
+            q, e, i, vb = q[ok], e[ok], i[ok], vb[ok]
+            n = D[a][i]
+            ok = (n * e).sum(1) > 0.9
+            q, i, n, vb = q[ok], i[ok], n[ok], vb[ok]
+            if len(q) < 150:
+                return None
+            r = ((q - P[a][i]) * n).sum(1)
+            ok = np.abs(r) < tol
+            q, n, r = q[ok], n[ok], r[ok]
+            dv = vb[ok] - V[a][i[ok]]
+            Jd = np.c_[(dv[:, :3] * n).sum(1), (dv[:, 3:] * n).sum(1)]
+            if len(q) < 150:
+                return None
+            w = (1 - (r / tol) ** 2) ** 2 * s.plane_worth / (s.plane_mm / 1000) ** 2
+            return -np.c_[np.cross(q - c0[a] - t[a], n), n], np.c_[np.cross(q - c0[b] - t[b], n), n], r, w, Jd
+
+        near = [(a, b) for a in range(N) for b in range(a + 1, N)
+                if len(P[a]) and len(P[b]) and not np.any(lo[a] > hi[b] + tol) and not np.any(lo[b] > hi[a] + tol)]
+        for (a, b), got in ((ab, got) for k in range(0, len(near), 256) for ab, got in zip(near[k : k + 256], crew.map(touch, near[k : k + 256]))):
+            if got is not None:
+                add(a, b, *got)
+                res.append(np.abs(got[2]))
                 pairs += 1
         far = []
         for a, b, A, B, va, vb, ha, hb in pulls:

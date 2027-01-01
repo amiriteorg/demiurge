@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 
 from load import Frame
-from match import upright
+from match import patient, upright
 
 SMALL = "depth-anything/prompt-depth-anything-vits-hf", "6f3768a5383d95a904ec00d2a7ca3bd186f8797e"
 LARGE = "depth-anything/prompt-depth-anything-vitl-hf", "abfaa0958bbe7382633e90ffb6373cfee61239ed"
@@ -28,12 +28,16 @@ def model(which=LARGE):
 
     def guess(photo, depth):
         x = (photo.astype(np.float32) / 255 - _MEAN) / _STD
-        with torch.no_grad():
-            y = net(
-                pixel_values=torch.from_numpy(x.transpose(2, 0, 1)[None].copy()).to(dev),
-                prompt_depth=torch.from_numpy(depth[None, None].copy()).to(dev),
-            ).predicted_depth[0]
-        return y.float().cpu().numpy()
+
+        def work():
+            with torch.no_grad():
+                y = net(
+                    pixel_values=torch.from_numpy(x.transpose(2, 0, 1)[None].copy()).to(dev),
+                    prompt_depth=torch.from_numpy(depth[None, None].copy()).to(dev),
+                ).predicted_depth[0]
+            return y.float().cpu().numpy()
+
+        return patient(work)
 
     return guess
 
