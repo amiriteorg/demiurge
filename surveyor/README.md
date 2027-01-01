@@ -63,7 +63,11 @@ Windows have **no bottom line,** just like in a surveyor's file, and for the sam
 | `front.ply` | The splat, in metres, from the same corner as the lines |
 | `front.ifc` | Other BIM programs. Not proven |
 
-**Revit** takes the lines. It doesn't show splats by itself: [V-Ray](https://documentation.chaos.com/space/VREVIT/161251596) or
+![The flat file: windows, cuts and the front from above](sample/front-flat.png)
+
+*[The sample](sample/), drawn from public photos. The yellow tops need a person's eye.*
+
+**Revit** should take the lines. Nobody has tried yet, so open the sample first. It doesn't show splats by itself: [V-Ray](https://documentation.chaos.com/space/VREVIT/161251596) or
 [LCC for Revit](https://aecmag.com/news/ai-tool-transforms-gaussian-splats-into-revit-models-lcc-for-revit/) can. **Tetragon** has no import for `.dwg` or `.dxf` today. It can take the picture and single
 measurements with their ±.
 

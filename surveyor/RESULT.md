@@ -78,7 +78,7 @@ simulation assumed 0.25, so it was strict there.
 
 ![The true-scale picture of the front, with the windows that the software drew](front.jpg)
 
-*Photos: [ETH3D](https://www.eth3d.net/), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). This picture is made from them and has the same licence. Yellow: a person must look at it.*
+*Photos: [ETH3D](https://www.eth3d.net/), [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). This picture and the files in `sample/` are made from them and have the same licence. Yellow: a person must look at it.*
 
 The same building. The software makes a picture of the wall at true scale, finds the windows, and draws two sides and a top. Then we looked where the wall steps back in the laser scan.
 **Measured, by others.** [The forecast](PREDICTION-6.md) came first.
@@ -94,11 +94,13 @@ The same building. The software makes a picture of the wall at true scale, finds
 - The first try assumed that the wall is flat. It isn't: at the top it bulges by almost 4 cm. In the second try the picture follows the bulge.
 - **We set up the window finder on this same picture,** without looking at the laser. On another house it will find fewer until it has been tried on more.
 - Both tries draw windows too narrow, by 7 to 10 mm on average. We don't know why.
-- The two that are missing are in the basement, at the edge of the picture. Two tops were unclear, and the software said so itself.
+- The two that are missing are in the basement, at the edge of the picture.
+- **We didn't check the tops against the laser.** In the first try two were unclear, and the software said so itself. In the second try one top is about 40 cm too high, above a closed shutter, and the software **didn't** notice. So
+  look at every window before you use the lines.
 
-**The shape of the wall:** compared at 291 spots, half of ours are within **1.8 mm** of the laser's and nine of ten within 5.8 mm. Calling the wall flat would be off by 8.5 and 30 mm.
+**The shape of the wall:** compared at 279 spots, half of ours are within **1.9 mm** of the laser's and nine of ten within 6.2 mm. Calling the wall flat would be off by 8.3 and 31 mm.
 
-**The files:** 40 lines went out as DXF, DWG and IFC. FreeCAD found the same 40 lines with the same total length in the DXF. The DWG came back unchanged, but the same library wrote and read it. **Nobody has opened any of
+**The files** are in [`sample/`](sample/), with the windows of the first try. 43 lines went out as DXF, DWG and IFC. FreeCAD found the same 43 lines with the same total length in the DXF. The DWG came back unchanged, but the same library wrote and read it. **Nobody has opened any of
 them in Revit.**
 
 **The splat:** made with [Brush](https://github.com/ArthurBrussee/brush) 0.3 from the same photos, 1,600 px wide, on a Mac. There was no forecast for it. The blobs on the wall lie within 5 mm of our wall, half of them, and mostly
@@ -119,5 +121,5 @@ uv run --python 3.13 --with numpy==2.6.0 --with scipy==1.18.1 python surveyor/si
 
 Tests 2 and 3 need `facade_dslr_jpg` and `facade_dslr_scan_eval` from [ETH3D](https://www.eth3d.net/datasets), unpacked into `WORK/eth3d/<archive name>/`. Then, in
 [`front/`](front/), with [these packages](front/requirements.txt): `details.py WORK`, `solve.py WORK`, `laser.py WORK`, `pairs.py WORK 0`, `place.py WORK 0` for test 2. For test 3, first try: `picture.py WORK 0 flat`,
-`windows.py WORK flat`, `lines_against_laser.py WORK flat`. Second try: the same with `0` in place of `0 flat` and `flat`. `write_lines.py WORK 0` writes the files and needs
+`windows.py WORK flat`, `lines_against_laser.py WORK flat`. Second try: the same with `0` in place of `0 flat` and `flat`. `write_lines.py WORK 0 flat` writes the files and needs
 [LibreDWG](https://www.gnu.org/software/libredwg/) in `$LIBREDWG`. The splat: `splat.py WORK 0`, then Brush on `WORK/splat/set`, then `splat_check.py`.

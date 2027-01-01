@@ -1,7 +1,9 @@
-"""Writes the lines as a surveyor delivers them: DXF in millimetres, one file in 3D and one drawn flat, with the same layer names. Also IFC4, and a check that reads them back."""
+"""Writes the lines as a surveyor delivers them: DXF in millimetres, one file in 3D and one drawn flat, with the same layer names. Also IFC4, and a check that reads them back.
+
+write_lines.py WORK 0 flat    windows from the first try, shape of the wall from the second. That is the sample"""
 import sys, json, subprocess, numpy as np, ezdxf
 from pathlib import Path
-S=Path(sys.argv[1]); M=sys.argv[2]; out=S/'delivery'; out.mkdir(exist_ok=True); W=json.load(open(S/f'windows-{M}.json')); w=np.load(S/f'wall-{M}.npz'); x0,z0,z1,MM=[float(w[k]) for k in ('x0','z0','z1','MM')]; shape=w['shape']
+S=Path(sys.argv[1]); M=sys.argv[2]; out=S/'delivery'; out.mkdir(exist_ok=True); W=json.load(open(S/f'windows-{sys.argv[3] if len(sys.argv)>3 else M}.json')); w=np.load(S/f'wall-{M}.npz'); x0,z0,z1,MM=[float(w[k]) for k in ('x0','z0','z1','MM')]; shape=w['shape']
 def bulge(x,z): i=int(np.clip((z1-z)*1000/MM,0,shape.shape[0]-1)); j=int(np.clip((x-x0)*1000/MM,0,shape.shape[1]-1)); return float(shape[i,j])
 P=lambda x,z:(1000*(x-x0),-1000*bulge(x,z),1000*(z-z0))      # mm: x to the right along the front, y into the house, z up, from the lower left corner of the picture
 LAYERS={'K21-H--z':(1,'openings: two sides and a top'),'K21-H--z-tjek':(2,'openings that a person must look at'),'K21-M--0':(5,'front from above, by storey'),'K21-M--1':(5,''),'K21-M--2':(5,''),'K29----z':(3,'cuts from top to bottom')}
