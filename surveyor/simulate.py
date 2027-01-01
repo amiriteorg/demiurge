@@ -1,7 +1,7 @@
 """Test 1, simulated: how wrong are the distances that the surveyor reports for a house front?
 
     uv run --python 3.13 --with numpy==2.6.0 --with scipy==1.18.1 python surveyor/simulate.py          the design: a light stand, about two minutes
-    ... simulate.py --first, --second                                                                  the rounds before: a turning head on a tripod, a pole
+    ... simulate.py --first, --second, --third                                                         the rounds before
     ... simulate.py --check                                                                            everything doubled, and other houses
 
 Photos and laser distances are solved together (bundle adjustment). Here the solver's answer is worked out to first order: the errors that we draw go through
@@ -88,9 +88,10 @@ def plan(away, lens, places=5, walk=1.5, eye=1.7, shots=12, high=(1.7, 2.3)):
     return cams, laser
 
 
-def pole(away, lens, step=1.5, heights=(1.8, 2.8), flips=2, every=0, shots=True, ground=WIDE, **_):
+def pole(away, lens, step=1.5, heights=(1.8, 2.8), flips=2, every=0, turns=False, shots=True, ground=WIDE, **_):
     """The pole is set down every step, there and back. At each stop the camera nods, with a photo and a shot at every tilt. At the first and last stop of each
-    way the pole is turned half round and the camera swings over the top: the same view, upside down. every=3: the same at every third stop."""
+    way the pole is turned half round and the camera swings over the top: the same view, upside down. every=3: the same at every third stop.
+    turns: no stop twice, but every second stop is upside down."""
     fov_h = 2 * np.arctan(H * PIXEL / 2 / lens)
     cams, laser, stop = [], [], 0
     for way, eye in enumerate(heights):
@@ -100,6 +101,8 @@ def pole(away, lens, step=1.5, heights=(1.8, 2.8), flips=2, every=0, shots=True,
             span = max(top - low - fov_h, 0)
             tilts = low + fov_h / 2 + np.linspace(0, span, int(np.ceil(span / (.6 * fov_h))) + 1)
             faces = (1, -1) if (every and i % every == 0) or (flips and i in (0, len(xs) - 1)) else (1,)
+            if turns:
+                faces = ((-1) ** stop,)
             for face in faces:
                 for t in tilts:
                     R = look(None, .3 * (-1) ** i + .05 * np.sin(5 * i), t)
@@ -449,6 +452,21 @@ THIRD = [
     ("Turning head on a tripod, with lens map", dict(TURN, away=12, lens=.017, noise=MAP)),
 ]
 
+DESIGN = dict(away=12, lens=.017, shots=False, tape=20, turns=True)
+FOURTH = [
+    ("DESIGN, street 12 m, 17 mm lens", dict(DESIGN, noise=MAP)),
+    ("Without the lens map", dict(DESIGN, noise=STEADY)),
+    ("Sways like a pole, 0.05 degrees", dict(DESIGN, noise=dict(wave=.125))),
+    ("Without the lens map, and it sways", DESIGN),
+    ("One way only, camera at 2.3 m", dict(DESIGN, noise=MAP, heights=(2.3,))),
+    ("A stop every 3 m", dict(DESIGN, noise=MAP, step=3)),
+    ("Half of what it could see is hidden", dict(DESIGN, noise=MAP, gone=.6)),
+    ("Courtyard 8 m", dict(DESIGN, noise=MAP, away=8)),
+    ("Narrow courtyard 5 m", dict(DESIGN, noise=MAP, away=5)),
+    ("Far 40 m, 17 mm lens, 40 m of walk", dict(DESIGN, noise=MAP, away=40, ground=40)),
+    ("Far 40 m, 50 mm lens, 40 m of walk", dict(DESIGN, noise=MAP, away=40, lens=.050, ground=40)),
+]
+
 if __name__ == "__main__":
     if "--first" in sys.argv:
         for name, how in FIRST:
@@ -457,12 +475,15 @@ if __name__ == "__main__":
         for name, how in SECOND:
             run(name, **how)
     elif "--check" in sys.argv:
-        how = THIRD[0][1]
+        how = FOURTH[0][1]
         run("Stand", **how)
         run("Stand, twice the details", n=1800, **how)
         run("Stand, twice the draws", draws=120, **how)
         for seed in (7, 8, 9):
             run(f"Stand, another house and other matches, {seed}", seed=seed, **how)
-    else:
+    elif "--third" in sys.argv:
         for name, how in THIRD:
+            run(name, **how)
+    else:
+        for name, how in FOURTH:
             run(name, **how)
