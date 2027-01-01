@@ -122,6 +122,7 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
     private var calmest = CalmestFrame<ARFrame>(every: 1.0 / 3)
     private var depthPace = DepthPace()
     private var coach = ScanCoach()
+    private var light = LightChoice()
     private var previous: (pose: simd_float4x4, time: TimeInterval)?
     private let onCoach: @MainActor (Coaching) -> Void
     private let photoContext = CIContext(options: [.cacheIntermediates: false])
@@ -182,6 +183,7 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
             self.calmest = CalmestFrame(every: 1.0 / 3)
             self.depthPace = DepthPace()
             self.coach = ScanCoach()
+            self.light = LightChoice()
             self.previous = nil
             self.recLastPose = nil
             self.recLastTime = -.infinity
@@ -286,6 +288,7 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
         depthPace.every = thermal == .critical ? 0.4 : hot ? 0.2 : 0.1
         calmest.every = thermal == .critical ? 2 : hot ? 1 : 1.0 / 3
         if depthPace.due(pose, at: t) { keepDepth(frame) }
+        if let stops = light.hear(offset: camera.exposureOffset) { ScanModel.setExposureBias(stops) }
 
         let blur = previous.map {
             ScanPace.blur(from: $0.pose, to: pose, seconds: t - $0.time, focal: camera.intrinsics.columns.0.x,

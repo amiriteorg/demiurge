@@ -82,6 +82,29 @@ struct DepthPace {
     }
 }
 
+/// How bright the photos should be. One stop brighter helps in a dark room, where the camera can't reach its target
+/// and doubts more of its depth. In a lit room it only turns white walls and sheets into blank paper:
+/// measured in one, every tenth photo lost more than a quarter of its dots that way.
+struct LightChoice {
+    private(set) var stops: Float = 0
+    private var mean: Float = 0
+    private var heard = 0
+
+    /// `offset`: how far the camera is from its own target, in stops. Returns a new choice, when there is one.
+    mutating func hear(offset: Float) -> Float? {
+        mean += (offset - mean) * (heard < 60 ? 1 / Float(heard + 1) : 1 / 60)
+        heard += 1
+        guard heard >= 60 else { return nil }
+        // The target moves along with the choice, so a dark room reads one stop lower once `stops` is 1.
+        let dark = mean + stops < -0.7, lit = mean + stops > -0.2
+        guard stops == 0 ? dark : lit else { return nil }
+        stops = stops == 0 ? 1 : 0
+        heard = 0
+        mean = 0
+        return stops
+    }
+}
+
 /// What to tell the person who scans. The most useful word at the moment, or nothing.
 struct ScanCoach {
     enum Word: String { case slower = "Slower: a full turn takes 20 seconds", closer = "Go closer, under 2.5 m", back = "Step back a little" }

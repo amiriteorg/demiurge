@@ -321,7 +321,7 @@ final class ScanModel {
             config.sceneReconstruction = .mesh
         }
         arView.session.run(config, options: reset ? [.resetTracking, .removeExistingAnchors] : [])
-        Self.setExposureBias(phase == .scanning ? Self.scanExposureBias : 0)
+        Self.setExposureBias(0)  // FrameCapture asks for more in a dark room
         // Real surfaces hide virtual bodies behind them in "Play in AR". Not while scanning: the
         // coverage tiles sit 2 mm above the surfaces and the coarse reconstruction mesh would hide them.
         if mesh && phase == .finished {
@@ -332,12 +332,10 @@ final class ScanModel {
         UIApplication.shared.isIdleTimerDisabled = true
     }
 
-    /// Real indoor scans came out ~2 EV under (median exposure offset −2.3 EV with the shutter
+    /// Dim indoor scans came out ~2 EV under (median exposure offset −2.3 EV with the shutter
     /// pinned at 1/60 s): dark colour, and dark frames had 5–10× more low-confidence depth.
-    /// While scanning, ask the camera for one stop more (it raises gain; the shutter stays).
-    static let scanExposureBias: Float = 1.0
-
-    static func setExposureBias(_ ev: Float) {
+    /// There, LightChoice asks the camera for one stop more (it raises gain; the shutter stays).
+    nonisolated static func setExposureBias(_ ev: Float) {
         guard let device = ARWorldTrackingConfiguration.configurableCaptureDeviceForPrimaryCamera else { return }
         do {
             try device.lockForConfiguration()

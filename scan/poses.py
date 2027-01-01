@@ -108,11 +108,12 @@ def cut(frames, seconds):
 def photo_pulls(frames, s: Settings, match, log=print):
     """Details that two photos share: which two frames, and their places in the world as each of them saw them."""
     first, best = frames[0].time, {}
+    every = max(s.photo_every_s, (frames[-1].time - first) / 200)  # the work grows fast with the number of photos
     for i, f in enumerate(frames):  # the sharpest photo of each stretch of time
         if f._photo is None or not f.extra.get("sharp_photo"):
             continue
         g = cv2.resize(cv2.cvtColor(f.photo(), cv2.COLOR_RGB2GRAY), (1280, 960), interpolation=cv2.INTER_AREA)
-        k, sharp = int((f.time - first) / s.photo_every_s), cv2.Laplacian(g, cv2.CV_32F).var()
+        k, sharp = int((f.time - first) / every), cv2.Laplacian(g, cv2.CV_32F).var()
         if k not in best or sharp > best[k][0]:
             best[k] = (sharp, i, g)
     views = []

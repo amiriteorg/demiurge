@@ -17,10 +17,25 @@ import open3d as o3d
 
 import poses as ps
 import texture as tx
-from fuse import drop_crumbs, fuse
+from fuse import calmness, drop_crumbs, fuse
 from load import load
 from match import Learned, Sift
 from sharpen import LARGE, SMALL, model, sharpen
+
+
+def keep_calmest(F, most=400):
+    """Long recordings have more photos than the work is worth: keep the calmest one of each stretch of time."""
+    P = [i for i, f in enumerate(F) if f.extra.get("sharp_photo")]
+    if len(P) > most:
+        calm, best, every = calmness(F), {}, (F[P[-1]].time - F[P[0]].time) / (most - 1)
+        for i in P:
+            k = int((F[i].time - F[P[0]].time) / every)
+            if k not in best or calm[i] > calm[best[k]]:
+                best[k] = i
+        for i in set(P) - set(best.values()):
+            F[i].extra = F[i].extra | {"sharp_photo": False}
+        P = list(best)
+    return len(P)
 
 
 def process(path, out, texel=0.002, voxel=0.008, photos=True, faces=200_000, settings=None, hold_out=0, log=print, which="large"):
@@ -31,6 +46,8 @@ def process(path, out, texel=0.002, voxel=0.008, photos=True, faces=200_000, set
     F = load(path, 0.1)
     log(f"{len(F)} depth frames, {sum(bool(f.extra.get('sharp_photo')) for f in F)} photos")
     photos = photos and any(f.extra.get("sharp_photo") for f in F)
+    if (n := keep_calmest(F)) < sum(f._photo is not None for f in F):
+        log(f"using the {n} calmest, spread over the whole recording")
     match = None
     if photos and which:
         sharpen(F, model(LARGE if which == "large" else SMALL), log)
@@ -59,7 +76,7 @@ def process(path, out, texel=0.002, voxel=0.008, photos=True, faces=200_000, set
         s = drop_crumbs(s)
         s.compute_vertex_normals()
         scene = tx.caster(s)
-        V = tx.pick(F, P, most=400)
+        V = tx.pick(F, P)
         if hold_out:
             held, V = V[hold_out // 2 :: hold_out], [v for i, v in enumerate(V) if i % hold_out != hold_out // 2]
         log(f"{len(V)} photos used, {len(held)} kept back  ({time.time() - t0:.0f} s)")

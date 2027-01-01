@@ -39,6 +39,16 @@ let still = (0..<600).filter { pace.due(a, at: Double($0) / 60) }.count
 check((98...101).contains(moving), "\(moving) depth pictures in 10 moving seconds")
 check((10...11).contains(still), "\(still) in 10 seconds of standing still")
 
+// Brightness: lit rooms stay as they are, dark ones get one stop more, and it doesn't flicker.
+var light = LightChoice()
+check((0..<600).allSatisfy { _ in light.hear(offset: 0.1) == nil } && light.stops == 0, "a lit room gets no extra light")
+var changes = (0..<600).compactMap { _ in light.hear(offset: -1.6 - light.stops) }
+check(changes == [1], "a dark room gets one stop more, once")
+changes = (0..<600).compactMap { _ in light.hear(offset: -0.4 - light.stops) }
+check(changes.isEmpty, "a room in between changes nothing")
+changes = (0..<600).compactMap { _ in light.hear(offset: 0 - light.stops * 0.1) }
+check(changes == [0], "back in the light: back to normal")
+
 // The coach.
 var coach = ScanCoach()
 var words: [ScanCoach.Word?] = []
