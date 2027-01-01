@@ -17,6 +17,7 @@ from fit import outsiders
 from fuse import fuse
 from match import _turn_back, patient, upright
 from measure import measure
+from people import give_back, leftovers, take_out
 from poses import Settings, correct
 from sharpen import tie
 
@@ -83,6 +84,60 @@ def test_outsiders():
     assert bad[150:165].all() and bad.sum() <= 17
     assert not outsiders(F, [f.pose for f in F]).any()
     assert not outsiders(F[140:170], P[140:170]).any()
+
+
+def test_people():
+    """Somebody who stands in the room is cut out, also of the depth pictures between two photos. The wall behind stays."""
+
+    def filmed():
+        F = record(room() + box(0.4, 0.8, 0, 0.8, 1.2, 1.7), walk(600)[:360])
+        for i, f in enumerate(F):  # the photos of this room are red where the figure is, every second moment has one
+            z = f.depth()[0]
+            x, y = np.meshgrid((np.arange(256) + 0.5 - 128) / 210, (np.arange(192) + 0.5 - 96) / 210)
+            p = np.stack([x * z, y * z, z], -1) @ f.pose[:3, :3].T + f.pose[:3, 3]
+            there = ((p > [0.38, 0.78, 0.05]) & (p < [0.82, 1.22, 1.72])).all(-1)
+            if i % 2 == 0:
+                f._photo = lambda there=there: np.where(there[..., None], [255, 0, 0], [90, 90, 90]).astype(np.uint8)
+        return F
+
+    F = filmed()
+    inside = lambda m: ((np.asarray(m.vertices) > [0.3, 0.7, 0.1]) & (np.asarray(m.vertices) < [0.9, 1.3, 1.8])).all(1).sum()
+    before = fuse(F, voxel=0.02, trunc=0.06)
+    take_out(F, lambda im: [cv2.resize((im[..., 0] > 200).astype(np.uint8), (108, 108), interpolation=cv2.INTER_NEAREST) > 0], lambda *_: None)
+    after = fuse(F, voxel=0.02, trunc=0.06)
+    wall = lambda m: (np.abs(np.asarray(m.vertices)[:, 0]) < 0.03).sum()
+    print("  places on the figure", inside(before), "then", inside(after), "on the wall", wall(before), "then", wall(after))
+    assert inside(before) > 500 and inside(after) == 0
+    assert wall(after) > 0.9 * wall(before)
+
+    def careless(says):
+        n = 0
+
+        def find(im):
+            nonlocal n
+            n += 1
+            return [cv2.resize(((im[..., 0] > 200) & says(n)).astype(np.uint8), (108, 108), interpolation=cv2.INTER_NEAREST) > 0]
+
+        return find
+
+    # One photo in three overlooks the figure: bits of it get through, and the vote takes them away.
+    F = filmed()
+    take_out(F, careless(lambda n: n % 3 > 0), lambda *_: None)
+    give_back(F, [f.pose for f in F], log=lambda *_: None)
+    bits = fuse(F, voxel=0.02, trunc=0.06)
+    some, wall_then = inside(bits), wall(bits)
+    bits.remove_vertices_by_mask(leftovers(bits.vertices, F, [f.pose for f in F]))
+    print("  overlooked in one photo of three:", some, "places, after the vote", inside(bits), "on the wall", wall_then, "then", wall(bits))
+    assert some > 200 and inside(bits) < 0.05 * some
+    assert wall(bits) > 0.97 * wall_then
+    # Only one photo in four takes it for somebody: then it is a thing, and stays whole.
+    F = filmed()
+    take_out(F, careless(lambda n: n % 4 == 0), lambda *_: None)
+    give_back(F, [f.pose for f in F])
+    thing = fuse(F, voxel=0.02, trunc=0.06)
+    thing.remove_vertices_by_mask(leftovers(thing.vertices, F, [f.pose for f in F]))
+    print("  taken for somebody in one photo of four:", inside(thing), "places stay")
+    assert inside(thing) > 0.97 * inside(before)
 
 
 def test_sizes():
@@ -194,7 +249,7 @@ def test_drift():
 
 
 if __name__ == "__main__":
-    for f in (test_app_file, test_turned_photos, test_sharper_depth, test_busy_chip, test_drift, test_outsiders, test_sizes):
+    for f in (test_app_file, test_turned_photos, test_sharper_depth, test_busy_chip, test_drift, test_outsiders, test_people, test_sizes):
         print(f.__name__)
         f()
         print("  passed")

@@ -18,13 +18,14 @@ Three of the five rooms fail the second mark, and two pass it. So measure what m
 *A public room from [ARKitScenes](https://github.com/apple/ARKitScenes) (Apple Inc.).*
 
 It continues [Bonk Scan](../archive/README.md), with [a better phone app](app/README.md) and a new way to turn the recording into rooms. Everything runs on your
-own computer. Nothing is uploaded. The first run downloads two free models (1.5 GB) from Hugging Face.
+own computer. Nothing is uploaded. The first run downloads three free models (1.6 GB) from Hugging Face.
 
 ## Make a scan
 
 You need an iPhone Pro or iPad Pro with a depth sensor, and [the Bonk Scan app](app/README.md), version 0.3.
 
 1. **Turn on all lights and open all inner doors.** Close curtains if the sun comes in. A mirror always looks like a hole into another room.
+   Best is nobody in the room: people and pets are cut out of the copy, but what they hid stays a gap.
 2. **Measure one distance with a tape,** wall to wall, 3 m or more. Write it down. It is the only check that doesn't come from the phone.
 3. **Move calmly,** 1 to 2 m from what you scan. A full turn takes 20 seconds or more, a step takes a second. When the app says "Slower", stop for a moment. Of everything here
    this matters most: fast recordings had worse sizes and blurred photos. Dark stripes in the picture are still missing, amber needs another calm pass.
@@ -63,21 +64,23 @@ learned model. Recordings of the older app (`.bonkcap`, with its `.photos` besid
 
 1. **Sharpen the depth.** The sensor has only 256 x 192 dots. For every photo, [a model](https://huggingface.co/depth-anything/prompt-depth-anything-vitl-hf) that runs on your computer looks at the photo and the sensor's
    depth together and draws a finer depth picture. Its shapes are right, its distances are about 2 cm off, so each picture is moved back onto the sensor's readings. [`sharpen.py`](sharpen.py)
-2. **Take the drift out.** The phone knows its way well for a second and worse over minutes. So the recording is cut into pieces of 1.5 seconds, and all pieces move until
-   the surfaces and photo details that they share agree. [A second model](https://huggingface.co/zju-community/efficientloftr) finds those details, also on plain walls. [`match.py`](match.py), [`poses.py`](poses.py)
-3. **Correct the depth sensor.** The one we could test reads about 8 mm too near. Yours may differ: if the distance that you measured with a tape is 1 cm longer than in `sizes.json`, add half of
+2. **Cut out people and pets.** [A second model](https://huggingface.co/Roboflow/rf-detr-seg-medium) finds them in every photo. They are taken out of the photos and the depth pictures before anything is
+   built. All photos that show the same place vote, so a bedspread or a face on a poster stays. `--keep-people` leaves everybody in, and so does `--plain`. [`people.py`](people.py)
+3. **Take the drift out.** The phone knows its way well for a second and worse over minutes. So the recording is cut into pieces of 1.5 seconds, and all pieces move until
+   the surfaces and photo details that they share agree. [A third model](https://huggingface.co/zju-community/efficientloftr) finds those details, also on plain walls. [`match.py`](match.py), [`poses.py`](poses.py)
+4. **Correct the depth sensor.** The one we could test reads about 8 mm too near. Yours may differ: if the distance that you measured with a tape is 1 cm longer than in `sizes.json`, add half of
    that, 5 mm, and run it again with `--sensor 13`. Then it stays at exactly that.
-4. **Let the pictures vote.** In front of a bare wall the phone can slip by 10 cm within a second. Pictures that most others contradict are left out. [`fit.py`](fit.py)
-5. **Merge the depth pictures.** Near, square-on, calm and sharpened readings count more. A surface that few frames saw, or that many looked straight through, is dropped. [`fuse.py`](fuse.py)
-6. **Paint.** Every spot takes its fine detail from the one photo that saw it best, and its colour from all of them, so there are no seams. [`texture.py`](texture.py)
-7. **Measure.** [`measure.py`](measure.py)
+5. **Let the pictures vote.** In front of a bare wall the phone can slip by 10 cm within a second. Pictures that most others contradict are left out. [`fit.py`](fit.py)
+6. **Merge the depth pictures.** Near, square-on, calm and sharpened readings count more. A surface that few frames saw, or that many looked straight through, is dropped. [`fuse.py`](fuse.py)
+7. **Paint.** Every spot takes its fine detail from the one photo that saw it best, and its colour from all of them, so there are no seams. [`texture.py`](texture.py)
+8. **Measure.** [`measure.py`](measure.py)
 
 ## What we learned from other tools
 
 | Tool | What it does | Here |
 |---|---|---|
 | Polycam | Asks for [a distance of 1 to 2 m, slow steps, and the corners between floor and wall](https://learn.poly.cam/hc/en-us/articles/34295265957140-Improving-Scan-Accuracy-Best-Practices-for-Interior-Spaces) | The same advice, above |
-| Polycam | Says to [walk in a loop and come back to the start](https://learn.poly.cam/hc/en-us/articles/36655587097620-How-to-Use-Space-Mode-with-LiDAR-enabled-devices) | The same, and step 1 uses every place that was seen twice |
+| Polycam | Says to [walk in a loop and come back to the start](https://learn.poly.cam/hc/en-us/articles/36655587097620-How-to-Use-Space-Mode-with-LiDAR-enabled-devices) | The same, and step 3 uses every place that was seen twice |
 | Polycam | [Fills gaps with an estimate](https://learn.poly.cam/hc/en-us/articles/50434745985556-How-Accurate-Are-Polycam-Scans) | Only in the copy for looking at. The one for measuring keeps its gaps |
 | RTAB-Map | [Changes the path that the phone reports whenever it recognises a place](https://www.github.com/introlab/rtabmap/discussions/1184) | All places at once, after the recording |
 

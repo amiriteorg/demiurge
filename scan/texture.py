@@ -10,6 +10,8 @@ import numpy as np
 import open3d as o3d
 from scipy.spatial import cKDTree
 
+from people import at
+
 T32 = lambda x: o3d.core.Tensor(np.ascontiguousarray(x, np.float32))
 
 
@@ -81,6 +83,7 @@ class View:
         self.clear = np.clip(far / (2 * blur * self.w / 1920), 0.05, 1).astype(np.float32)
         self.z, self.near, self.q = z, near, q
         self.gain = np.ones(3, np.float32)
+        self.somebody = f.extra.get("somebody")  # where not to take colour from, see people.py
 
     def look(self, p, n, lenient=False):
         """For points p facing n: which are in view, where in the picture, and how well seen.
@@ -94,6 +97,8 @@ class View:
         u = c[i, 0] / z[i] * self.K[0, 0] + self.K[0, 2]
         v = c[i, 1] / z[i] * self.K[1, 1] + self.K[1, 2]
         ok = (u > 4) & (u < self.w - 4) & (v > 4) & (v < self.h - 4)
+        if self.somebody is not None:
+            ok &= ~at(self.somebody, u / self.w, v / self.h)
         i, u, v = i[ok], u[ok], v[ok]
         a, b = (v * self.q).astype(int), (u * self.q).astype(int)
         a, b = np.minimum(a, self.z.shape[0] - 1), np.minimum(b, self.z.shape[1] - 1)
