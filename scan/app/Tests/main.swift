@@ -62,6 +62,19 @@ check(coach.loopMatters && !coach.loopClosed, "far from the start: end where you
 _ = coach.hear(blur: 0.5, distance: 1.5, pose: pose(0.2, 0, 0.1, turn: 0.1), at: 90)
 check(coach.loopClosed, "back at the start")
 
+// Bare wall. Pictures of 1920 x 1440: a soft shade, one long edge (14 dots wide, a lens is never sharper), and a wall with something on it.
+func fields(_ paint: (Int, Int) -> Int) -> Int {
+    let p = (0..<1440 * 1920).map { UInt8(clamping: paint($0 % 1920, $0 / 1920)) }
+    return p.withUnsafeBufferPointer { BareView.fields(luma: $0.baseAddress!, rowBytes: 1920, width: 1920, height: 1440) }
+}
+let shade = fields { x, y in 180 - x / 40 - y / 60 }, edge = fields { x, y in 120 + min(70, max(0, (10 * y - 5000 - x) / 2)) }
+let things = fields { x, y in x > 960 && (x / 100 + y / 100) % 2 == 0 ? 60 : 180 }
+check(shade == 0 && edge <= BareView.few, "a bare wall and one long edge give nothing to hold on to: \(shade) and \(edge) fields of 48")
+check(things >= 20, "a wall with things on half of it does: \(things)")
+coach = ScanCoach()
+check(coach.hear(blur: 1, distance: 1.5, fields: 0, pose: a, at: 0) == nil && coach.hear(blur: 1, distance: 1.5, fields: 2, pose: a, at: 0.33) == .bare, "the second bare picture in a row: keep an edge in view")
+check(coach.hear(blur: 1, distance: 1.5, fields: 20, pose: a, at: 0.67) == nil, "and silent as soon as there is one")
+
 // What is recorded well enough, and what needs another pass. A wall, seen by a made-up sensor of 256 x 192 dots, like the real one.
 func wall(_ map: CoverageMap, at metres: Float, times: Int, blur: Float = 2, speed: Float = 0, sure: UInt8 = 2, from p: simd_float4x4 = pose(0, 0, 0, turn: 0)) {
     let d = [Float](repeating: metres, count: 256 * 192), t = [UInt8](repeating: sure, count: 256 * 192)

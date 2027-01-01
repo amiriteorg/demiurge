@@ -105,9 +105,43 @@ struct LightChoice {
     }
 }
 
+/// Whether the camera sees anything that the phone can hold on to. In front of bare wall it loses its place without
+/// noticing: measured in one room, three times in nine minutes, by up to 13 cm, and each time it called its tracking normal.
+enum BareView {
+    /// How many of the 48 fields of a picture (8 across, 6 down) hold a corner of something. An edge alone doesn't
+    /// count, because the picture can slide along it. `luma`: brightness, one byte per dot.
+    static func fields(luma: UnsafePointer<UInt8>, rowBytes: Int, width: Int, height: Int) -> Int {
+        let step = max(1, width / 480), cell = 12, across = 40, down = 30
+        guard width >= across * cell * step, height >= down * cell * step else { return 48 }
+        var found = [Bool](repeating: false, count: 48)
+        for cy in 0..<down {
+            for cx in 0..<across where !found[cy / 5 * 8 + cx / 5] {
+                var xx: Float = 0, yy: Float = 0, xy: Float = 0
+                for y in max(1, cy * cell)..<min(down * cell - 1, (cy + 1) * cell) {
+                    let row = luma + y * step * rowBytes, up = row - step * rowBytes, low = row + step * rowBytes
+                    for x in max(1, cx * cell)..<min(across * cell - 1, (cx + 1) * cell) {
+                        let i = x * step
+                        let gx = (Float(row[i + step]) - Float(row[i - step])) / 2, gy = (Float(low[i]) - Float(up[i])) / 2
+                        xx += gx * gx
+                        yy += gy * gy
+                        xy += gx * gy
+                    }
+                }
+                let n = Float(cell * cell), half = (xx - yy) / 2
+                let weaker = ((xx + yy) / 2 - (half * half + xy * xy).squareRoot()) / n
+                found[cy / 5 * 8 + cx / 5] = weaker > 2
+            }
+        }
+        return found.count { $0 }
+    }
+
+    /// In the same room: with so few, all three times were warned of, and a twentieth of the scan in all.
+    static let few = 6
+}
+
 /// What to tell the person who scans. The most useful word at the moment, or nothing.
 struct ScanCoach {
-    enum Word: String { case slower = "Slower: a full turn takes 20 seconds", closer = "Go closer, under 2.5 m", back = "Step back a little" }
+    enum Word: String { case bare = "Only bare wall: keep an edge or a thing in view", slower = "Slower: a full turn takes 20 seconds", closer = "Go closer, under 2.5 m", back = "Step back a little" }
 
     /// Pixels of blur in the calmest photo that are too many: turning about 20 degrees a second. In six public
     /// recordings by trained people the calmest one would have heard "slower" a tenth of the time, the four
@@ -115,7 +149,7 @@ struct ScanCoach {
     static let tooBlurred: Float = 8
 
     private var blurred = 0
-    private var far = 0, near = 0
+    private var far = 0, near = 0, bare = 0
     private var first: simd_float4x4?
     private var began = 0.0
     /// Whether the scan has come back to where it began. That closes the loop, and takes the drift out.
@@ -123,8 +157,10 @@ struct ScanCoach {
     /// Whether it is long enough for that to matter.
     private(set) var loopMatters = false
 
-    /// Once per photo: the blur of the calmest frame, and how far away the middle of the picture is.
-    mutating func hear(blur: Float, distance: Float, pose: simd_float4x4, at time: Double) -> Word? {
+    /// Once per photo: the blur of the calmest frame, how far away the middle of the picture is, and how many
+    /// fields of it hold some detail, see `BareView`.
+    mutating func hear(blur: Float, distance: Float, fields: Int = 48, pose: simd_float4x4, at time: Double) -> Word? {
+        bare = fields <= BareView.few ? bare + 1 : 0
         blurred = blur > Self.tooBlurred ? min(blurred + 1, 6) : max(blurred - 1, 0)
         far = distance > 3 ? min(far + 1, 12) : 0
         near = distance > 0 && distance < 0.3 ? min(near + 1, 12) : 0
@@ -138,6 +174,7 @@ struct ScanCoach {
             first = pose
             began = time
         }
+        if bare >= 2 { return .bare }
         if blurred >= 3 { return .slower }
         if near >= 4 { return .back }
         if far >= 9 { return .closer }

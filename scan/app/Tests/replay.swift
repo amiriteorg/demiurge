@@ -2,6 +2,8 @@
 // would have seen. So the guidance can be judged, and changed, without walking around with a phone.
 //
 //   ./replay.sh RECORDING.scan OUT_FOLDER [EVERY]        one picture out of every EVERY photos (default 30)
+//
+// spots.bin gets the map at the end, seven f32 for each 5 cm: x, y, z, quality, looks, nearest, smear. To compare with a laser.
 import AppKit
 import Foundation
 import Metal
@@ -118,3 +120,11 @@ print(String(format: "%d depth pictures, %.2f ms each; looking through the air %
 let end = map.summary()
 print(String(format: "at the end: %.0f %% done of %.1f m2, %d places left", 100 * end.done, end.squareMetres, end.places.count))
 for p in end.places { print(String(format: "  place %4d %@ %.2f %.2f %.2f", p.spots, "\(p.need)", p.at.x, p.at.y, p.at.z)) }
+var spots: [Float] = []
+for (key, brick) in map.bricks {
+    for (at, s) in brick.spots.enumerated() where s.known {
+        let p = (SIMD3<Float>(key) * 16 + SIMD3(Float(at & 15), Float((at >> 4) & 15), Float(at >> 8)) + 0.5) * CoverageMap.cell
+        spots += [p.x, p.y, p.z, CoverageMap.quality(s), s.looks, s.near, s.smear.y]
+    }
+}
+try! spots.withUnsafeBytes { Data($0) }.write(to: out.appendingPathComponent("spots.bin"))

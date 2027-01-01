@@ -21,6 +21,19 @@ recording on a Mac and writes what the screen would have shown.
 
 The 3D view hides behind the camera picture now. The button "3D" shows it.
 
+**Do the colours tell the truth?** We played three public recordings that come with a laser scan of the room, and looked at how far the recorded surface is from the laser's.
+They are fast recordings, so only 2 to 10 % of the surface came out as "done". The app's logic ran on a Mac here; the recordings and the laser are real.
+
+| | Within 2 cm of the laser | More than 5 cm off, or missing |
+|---|---:|---:|
+| "Done" | 90 to 97 % | 0.1 to 1.2 % |
+| Amber | 84 to 95 % | 0.1 to 2.9 % |
+| Striped, but seen a little | 60 to 74 % | 9 to 21 % |
+
+**Bare wall (0.3.1).** With nothing but white wall in the picture, the phone can lose its place without noticing. In a real scan of nine minutes that happened three times, by up to
+13 cm, and built pieces of a second wall. Now the app says "Only bare wall: keep an edge or a thing in view". On that recording it would have warned all three times, and in 6 % of all
+photos. The limit was chosen on the same recording, so how well it does in other rooms isn't known yet.
+
 ## What changed in 0.2
 
 | | 0.1 | 0.2 | Why |
@@ -35,7 +48,7 @@ The 3D view hides behind the camera picture now. The button "3D" shows it.
 It also asks for a brighter picture only in dark rooms: in a lit one, that turned white walls into blank paper.
 
 **Tested on a Mac** ([`test.sh`](test.sh)): the logic that picks moments and that decides what is done, and the file format. **On an iPhone:** one real scan with 0.2, 3.5 minutes, 618
-photos, complete. **Not yet on an iPhone:** the new guidance of 0.3. It ran on a Mac, with a real recording and the same drawing program.
+photos, complete, and one with 0.3.0, nine minutes, 1,624 photos, three a second to the end. **Not yet on an iPhone:** the word about bare wall of 0.3.1.
 
 ## Build
 

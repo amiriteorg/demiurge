@@ -306,7 +306,7 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
         // One frame is held back at a time. ARKit only minds when an app holds many.
         guard let best = calmest.offer(frame, blur: blur, at: t) else { return }
         keepPhoto(best.frame, blur: best.blur)
-        let word = coach.hear(blur: best.blur, distance: Self.middleDistance(frame), pose: pose, at: t)
+        let word = coach.hear(blur: best.blur, distance: Self.middleDistance(frame), fields: Self.fields(frame), pose: pose, at: t)
         if t - counted >= max(1, 30 * counting) {  // a whole home has more to count than a room
             counted = t
             let began = CACurrentMediaTime(), places = map.summary().places
@@ -317,6 +317,15 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
                             loopClosed: coach.loopClosed, failure: home.failure, open: left.open, next: left.next)
         let onCoach = self.onCoach
         DispatchQueue.main.async { MainActor.assumeIsolated { onCoach(news) } }
+    }
+
+    private static func fields(_ frame: ARFrame) -> Int {
+        let p = frame.capturedImage
+        guard CVPixelBufferGetPlaneCount(p) == 2, CVPixelBufferLockBaseAddress(p, .readOnly) == kCVReturnSuccess else { return 48 }
+        defer { CVPixelBufferUnlockBaseAddress(p, .readOnly) }
+        guard let base = CVPixelBufferGetBaseAddressOfPlane(p, 0) else { return 48 }
+        return BareView.fields(luma: base.assumingMemoryBound(to: UInt8.self), rowBytes: CVPixelBufferGetBytesPerRowOfPlane(p, 0),
+                               width: CVPixelBufferGetWidthOfPlane(p, 0), height: CVPixelBufferGetHeightOfPlane(p, 0))
     }
 
     private func keepPhoto(_ frame: ARFrame, blur: Float) {
