@@ -71,6 +71,24 @@ pictures there, and 5.5 % in the calmer iPhone scan. The limit of 1.5 cm was cho
 
 **So it costs a little of what is found, and helps the sizes.** That has to be shown again on rooms that are still closed.
 
+## Made after this result: people and pets are cut out
+
+People who are in the room during a scan used to end up half melted in the copy. Now [`people.py`](people.py) finds them in every photo and takes them out before anything is built.
+
+These five rooms show nobody, so here the step must change nothing. But it can take a bedspread or a face on a poster for a person. The forecast stands in [the commit before the run](https://github.com/amiriteorg/demiurge/commit/c9aa15dc8011248b75180d23ed74539090d670e5).
+Five rooms together, complete runs of the finished program:
+
+| | With voting only | And people cut out | Change, forecast |
+|---|---|---|---|
+| Tape error, half | 7.2 mm | 7.1 mm | 0.1, said at most 0.3 |
+| Tape error, nine of ten | 22.3 mm | 23.0 mm | 0.7, said at most 1.5 |
+| Found | 83.8 % | 84.1 % | 0.3 points, said at most 0.5 |
+
+**So it does no harm on the whole.** In one room, 42446529, the nine-of-ten error rose from 24 to 30 mm, in the others it changed by less than 1 mm. That may come from the step or from the fresh run, because the copies with voting only had kept
+the camera's places of an earlier run. We didn't separate the two.
+
+How well it finds real people, we only know from a made-up room and from looking at one private scan: most were gone, a few shreds of clothing stayed, and where somebody sat, the chair has gaps.
+
 ## What we don't know
 
 - The two models may have learned from other rooms of the same collection. Our rooms come from its validation part, so not from these, as far as its makers say.

@@ -29,6 +29,13 @@
    "tape_mm_half": 7.2,
    "tape_mm_90": 22.3,
    "found_2cm": 83.8
+  },
+  "with_voting_and_people_cut_out": {
+   "surface_mm_half": 6.0,
+   "surface_within_2cm": 84.0,
+   "tape_mm_half": 7.1,
+   "tape_mm_90": 23.0,
+   "found_2cm": 84.1
   }
  },
  "rooms": {
@@ -72,6 +79,16 @@
     "found_2cm": 70.79,
     "found_5cm": 95.31,
     "not_judged": 12.13
+   },
+   "with_voting_and_people_cut_out": {
+    "surface_mm_half": 6.59,
+    "surface_within_2cm": 81.07,
+    "tape_mm_half": 8.29,
+    "tape_mm_90": 32.66,
+    "facing_mm_middle": 2.82,
+    "found_2cm": 86.69,
+    "found_5cm": 96.88,
+    "not_judged": 7.3
    }
   },
   "47332901": {
@@ -114,6 +131,16 @@
     "found_2cm": 66.43,
     "found_5cm": 91.67,
     "not_judged": 12.92
+   },
+   "with_voting_and_people_cut_out": {
+    "surface_mm_half": 5.63,
+    "surface_within_2cm": 86.62,
+    "tape_mm_half": 6.79,
+    "tape_mm_90": 14.71,
+    "facing_mm_middle": -3.13,
+    "found_2cm": 84.82,
+    "found_5cm": 93.35,
+    "not_judged": 7.49
    }
   },
   "42446529": {
@@ -156,6 +183,16 @@
     "found_2cm": 60.1,
     "found_5cm": 85.86,
     "not_judged": 20.7
+   },
+   "with_voting_and_people_cut_out": {
+    "surface_mm_half": 7.24,
+    "surface_within_2cm": 84.47,
+    "tape_mm_half": 8.79,
+    "tape_mm_90": 30.39,
+    "facing_mm_middle": -1.64,
+    "found_2cm": 82.42,
+    "found_5cm": 93.92,
+    "not_judged": 8.66
    }
   },
   "42445441": {
@@ -198,6 +235,16 @@
     "found_2cm": 66.26,
     "found_5cm": 91.1,
     "not_judged": 9.98
+   },
+   "with_voting_and_people_cut_out": {
+    "surface_mm_half": 4.35,
+    "surface_within_2cm": 85.03,
+    "tape_mm_half": 4.91,
+    "tape_mm_90": 13.21,
+    "facing_mm_middle": 2.45,
+    "found_2cm": 86.62,
+    "found_5cm": 96.61,
+    "not_judged": 6.61
    }
   },
   "47895350": {
@@ -240,6 +287,16 @@
     "found_2cm": 54.01,
     "found_5cm": 78.43,
     "not_judged": 22.0
+   },
+   "with_voting_and_people_cut_out": {
+    "surface_mm_half": 6.35,
+    "surface_within_2cm": 82.82,
+    "tape_mm_half": 8.46,
+    "tape_mm_90": 25.13,
+    "facing_mm_middle": -4.17,
+    "found_2cm": 79.94,
+    "found_5cm": 95.17,
+    "not_judged": 10.0
    }
   }
  },
