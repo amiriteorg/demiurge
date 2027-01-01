@@ -1,13 +1,15 @@
 """Test 1, simulated: how wrong are the distances that the surveyor reports for a house front?
 
-    uv run --python 3.13 --with numpy==2.6.0 --with scipy==1.18.1 python surveyor/simulate.py          every case, about two minutes
-    ... simulate.py --check                                                                            the doubling test and the full solver
+    uv run --python 3.13 --with numpy==2.6.0 --with scipy==1.18.1 python surveyor/simulate.py          the design: a light stand, about two minutes
+    ... simulate.py --first, --second                                                                  the rounds before: a turning head on a tripod, a pole
+    ... simulate.py --check                                                                            everything doubled, and other houses
 
 Photos and laser distances are solved together (bundle adjustment). Here the solver's answer is worked out to first order: the errors that we draw go through
-the same least squares that the real solver would use. --check compares that with a real, repeated solve.
+the same least squares that the real solver would use.
 
-The solver is told about: noise of a detail in a photo, noise of a laser shot, an unknown lens (9 numbers), a laser with an unknown zero, an unknown small tilt.
-It is NOT told about: a wavy lens error that its 9 numbers can't describe, a laser whose scale is off, and a laser beam that has moved against the camera.
+The solver is told about: noise of a detail in a photo, noise of a laser shot, an unknown lens (9 numbers), a laser with an unknown zero. In the second round also
+that the beam and the level may sit crooked on the camera, and it finds both. It is NOT told about a wavy lens error that its 9 numbers can't describe, nor about
+a laser whose scale is off. In the first round it wasn't told that the beam can move either.
 Metres and radians. x along the front, y away from it, z up. The wall is y = 0 and the camera looks towards -y.
 """
 
@@ -30,6 +32,10 @@ NOISE = dict(
     level=np.radians(0.015),       # rad, each place, after the head has turned once round
     level_all=np.radians(0.005),   # rad, common to all places
     tape=0.003,     # m, the rival's one distance by tape, 10 m long
+    sway_laser=0.0015,             # m, one shot from a pole that stands on small feet
+    sway_level=np.radians(0.05),   # rad, each stop of the pole
+    crooked=np.radians(0.1),       # rad, the level has moved against the camera since the last survey
+    lost=0.3,       # share of laser shots that hit glass or an edge
 )
 
 
@@ -82,6 +88,29 @@ def plan(away, lens, places=5, walk=1.5, eye=1.7, shots=12, high=(1.7, 2.3)):
     return cams, laser
 
 
+def pole(away, lens, step=1.5, heights=(1.8, 2.8), flips=2, every=0, shots=True, ground=WIDE, **_):
+    """The pole is set down every step, there and back. At each stop the camera nods, with a photo and a shot at every tilt. At the first and last stop of each
+    way the pole is turned half round and the camera swings over the top: the same view, upside down. every=3: the same at every third stop."""
+    fov_h = 2 * np.arctan(H * PIXEL / 2 / lens)
+    cams, laser, stop = [], [], 0
+    for way, eye in enumerate(heights):
+        xs = np.arange(.4 + way * step / 2, ground - .3, step) + (WIDE - ground) / 2
+        for i, x in enumerate(xs):
+            top, low = np.arctan2(HIGH - eye, away) + .06, -np.arctan2(eye, away) - .03
+            span = max(top - low - fov_h, 0)
+            tilts = low + fov_h / 2 + np.linspace(0, span, int(np.ceil(span / (.6 * fov_h))) + 1)
+            faces = (1, -1) if (every and i % every == 0) or (flips and i in (0, len(xs) - 1)) else (1,)
+            for face in faces:
+                for t in tilts:
+                    R = look(None, .3 * (-1) ** i + .05 * np.sin(5 * i), t)
+                    R = Rotation.from_rotvec([.01 * np.sin(3 * i), .01 * np.cos(4 * i), .02 * np.sin(7 * i)]).as_matrix() @ R
+                    if shots and t < np.radians(62):
+                        laser.append(len(cams))
+                    cams.append((np.array([x, away + .15 * np.sin(2.3 * i), eye]), np.diag([face, face, 1]) @ R, stop))
+                stop += 1
+    return cams, laser
+
+
 # --- what a photo shows ------------------------------------------------------------------------------------------------------------------------
 LENS0 = lambda f: np.array([f / PIXEL, f / PIXEL, W / 2, H / 2, -.05, .02, 0, 0, 0])  # fx fy cx cy k1 k2 k3 p1 p2
 
@@ -103,12 +132,15 @@ def wave(uv, rng):
 
 
 class Survey:
-    """One plan: who sees what, and the least squares behind it. Unknown: 6 per photo, 9 for the lens, 1 zero of the laser, 3 per detail."""
+    """One plan: who sees what, and the least squares behind it. Unknown: 6 per photo, 9 for the lens, the laser's zero, 2 for its beam, 3 for the level,
+    3 per detail."""
 
-    def __init__(self, away, lens, n=900, targets=160, seed=0, tape=False, max_angle=40, gone=.35, **how):
+    def __init__(self, away, lens, n=900, targets=160, seed=0, tape=False, max_angle=40, gone=.35, head="pole", find=True, **how):
         rng = np.random.default_rng(seed)
-        self.tape, self.lens = tape, LENS0(lens)
-        self.cams, self.laser = plan(away, lens, **how)
+        self.tape, self.lens, self.head, self.find = tape, LENS0(lens), head, find
+        self.cams, self.laser = (pole if head == "pole" else plan)(away, lens, **how)
+        if find:  # the first round forgot that some shots hit a window
+            self.laser = [j for j in self.laser if rng.random() > NOISE["lost"]]
         self.R = np.stack([c[1] for c in self.cams])
         self.C = np.stack([c[0] for c in self.cams])
         self.place = np.array([c[2] for c in self.cams])
@@ -121,7 +153,7 @@ class Survey:
             p = self.C[j] + s * d
             hit.append(p)
         if tape:
-            hit += [np.array([2.0, 0, 1.5]), np.array([12.0, 0, 1.5])]
+            hit += [np.array([2.0, 0, 1.5]), np.array([2.0 + tape, 0, 1.5])]
         self.hit = np.arange(len(X), len(X) + len(hit))
         self.X = np.vstack([X, np.array(hit).reshape(-1, 3)])
         # seen: in the picture, in front, and from a direction close enough to that of other photos to be recognised
@@ -148,7 +180,12 @@ class Survey:
     def jac(self):
         """Rows: 2 per photo detail, then laser shots, level, and weak ties that fix where the whole thing sits. Weighted by what the solver believes."""
         N, P, m = NOISE, len(self.X), len(self.cams)
-        nc = 6 * m + 9 + 1
+        nc = 6 * m + 9 + 1 + 2 + 3
+        beam, level = 6 * m + 10, 6 * m + 12
+        on_pole = self.head == "pole"
+        s_laser = N["sway_laser"] if on_pole else N["laser"]
+        s_level = N["sway_level"] if on_pole else N["level"]
+        self.slant = {}
         rows = 2 * len(self.J)
         A, B = np.zeros((rows, nc), np.float64), np.zeros((rows, 3))  # B is the block of the detail seen in that row
         Xc = np.einsum("nab,nb->na", self.R[self.J], self.X[self.I] - self.C[self.J])
@@ -177,7 +214,12 @@ class Survey:
             d = (self.X[i] - self.C[j]) / np.linalg.norm(self.X[i] - self.C[j])
             q = np.zeros(nc)
             q[6 * j + 3:6 * j + 6], q[6 * m + 9] = -d, 1
-            extra.append((q / N["laser"], i, d / N["laser"]))
+            # a beam that points aside hits the wall elsewhere: the range changes by the slant of the wall
+            c, away = self.R[j] @ np.array([0, 1.0, 0]), np.linalg.norm(self.X[i] - self.C[j])
+            self.slant[j] = -away * c[:2] / c[2]
+            if self.find:
+                q[beam:beam + 2] = self.slant[j]
+            extra.append((q / s_laser, i, d / s_laser))
             name.append(("laser", j, i))
             # the beam is fixed in the camera: the detail it hits stays on the camera's axis, as well as the other photos can find it
             Xci = self.R[j] @ (self.X[i] - self.C[j])
@@ -198,8 +240,10 @@ class Survey:
                 q = np.zeros(nc)
                 for j in js:
                     q[6 * j:6 * j + 3] += self.R[j][:, a] / len(js)
-                extra.append((q / N["level"], None, None))
-                name.append(("level", k, a))
+                    if self.find and on_pole:
+                        q[level:level + 3] += self.R[j][:, a] / len(js)
+                extra.append((q / s_level, None, None))
+                name.append(("level", js, a))
         if not (self.place >= 0).any():  # the rival has a spirit level on a few photos
             q = np.zeros((2, nc))
             for j in range(m):
@@ -221,6 +265,11 @@ class Survey:
         q[6 * m + 9] = 1 / .002  # the laser's zero is known to 2 mm before the survey
         extra.append((q, None, None))
         name.append(("zero",))
+        for a, far in [(beam, .003), (beam + 1, .003), (level, .02), (level + 1, .02), (level + 2, .02)]:  # hardly known before the survey
+            q = np.zeros(nc)
+            q[a] = 1 / (far if self.find else 1e-9)
+            extra.append((q, None, None))
+            name.append(("crooked",))
         return A, B, who, extra, name, nc, P
 
     def solve(self):
@@ -242,7 +291,7 @@ class Survey:
                 Wm[i][:, nz] += np.outer(b, q[nz])
         if self.tape:  # one distance between two details
             a, b = self.tape_pair
-            d = (self.X[b] - self.X[a]) / np.linalg.norm(self.X[b] - self.X[a]) / NOISE["tape"]
+            d = (self.X[b] - self.X[a]) / np.linalg.norm(self.X[b] - self.X[a]) / (NOISE["tape"] if self.tape < 15 else .002)
             # joins two details: carry it as one extra unknown-free row by letting the pair share a slack unknown with no cost
             self._tape = (a, b, d)
         good = np.flatnonzero(self.good)
@@ -269,17 +318,17 @@ class Survey:
         gc, gx = A.T @ e, np.zeros((P, 3))
         np.add.at(gx, who, B * e[:, None])
         zero, scale, beam, lean = rng.normal(0, N["zero"]), rng.normal(0, N["scale"]), rng.normal(0, N["beam"], 2), rng.normal(0, N["level_all"], 2)
+        on_pole = self.head == "pole"
+        s_laser, s_level = (N["sway_laser"], N["sway_level"]) if on_pole else (N["laser"], N["level"])
+        crooked = rng.normal(0, N["crooked"], 3) if on_pole else np.zeros(3)
         for (q, i, b), what in zip(extra, name):
             if what[0] == "laser":
                 _, j, h = what
-                v = self.X[h] - self.C[j]
-                away = np.linalg.norm(v)
-                # a beam that points beam[0] aside hits the wall further on: the range changes by the slant of the wall
-                c = self.R[j] @ np.array([0, 1.0, 0])
-                slant = -(c[0] * beam[0] + c[1] * beam[1]) / c[2] * away
-                v = (rng.normal(0, N["laser"]) + zero + scale * away + slant) / N["laser"]
+                away = np.linalg.norm(self.X[h] - self.C[j])
+                v = (rng.normal(0, s_laser) + zero + scale * away + self.slant[j] @ beam) / s_laser
             elif what[0] == "level":
-                v = (rng.normal(0, N["level"]) + lean[what[2]]) / N["level"]
+                turned = np.mean([self.R[j][:, what[2]] @ crooked for j in np.atleast_1d(what[1])])
+                v = (rng.normal(0, s_level) + lean[what[2]] + turned) / s_level
             elif what[0] == "beam":
                 v = rng.normal()
             else:
@@ -305,12 +354,22 @@ class Survey:
         return dx
 
 
-def distances(X, dx, idx, lo, hi, rng, n=3000):
+    def own_range(self, a, b):
+        """What the solver itself says about the distance between details a and b: one sigma."""
+        A, B, who, extra, name, nc, P, Vi, Wm, good = self.parts
+        u = (self.X[b] - self.X[a]) / np.linalg.norm(self.X[b] - self.X[a], axis=1)[:, None]
+        g = np.einsum("na,nab,nbc->nc", u, Vi[b], Wm[b]) - np.einsum("na,nab,nbc->nc", u, Vi[a], Wm[a])
+        own = np.einsum("na,nab,nb->n", u, Vi[a] + Vi[b], u)
+        return np.sqrt(own + (np.linalg.solve(self.Sf, g.T) ** 2).sum(0))
+
+
+def distances(X, dx, idx, lo, hi, rng, n=3000, pairs=False):
     a, b = rng.choice(idx, n), rng.choice(idx, n)
     d = np.linalg.norm(X[a] - X[b], axis=1)
     k = (d > max(lo, .2)) & (d < hi)
     a, b = a[k], b[k]
-    return np.linalg.norm(X[a] + dx[a] - X[b] - dx[b], axis=1) - d[k]
+    e = np.linalg.norm(X[a] + dx[a] - X[b] - dx[b], axis=1) - d[k]
+    return (e, a, b) if pairs else e
 
 
 def lean(X, dx, idx, rng, n=3000):
@@ -320,39 +379,90 @@ def lean(X, dx, idx, rng, n=3000):
     return np.hypot(*((dx[b] - dx[a])[:, :2] * (20 / (X[b] - X[a])[:, 2:])).T)
 
 
-def run(name, draws=60, seed=1, **how):
+def run(name, draws=60, seed=1, noise=None, **how):
+    keep = dict(NOISE)
+    NOISE.update(noise or {})
+    try:
+        return measure(name, draws, seed, how)
+    finally:
+        NOISE.update(keep)
+
+
+def measure(name, draws, seed, how):
     s = Survey(seed=seed, **how).solve()
     rng = np.random.default_rng(seed + 1000)
-    e = [[], [], []]
+    e, inside = [[], [], []], []
     for _ in range(draws):
         dx = s.draw(rng)
         e[0].append(distances(s.X, dx, s.targets, 0, 3, rng))
-        e[1].append(distances(s.X, dx, s.targets, 10, 30, rng))
+        err, a, b = distances(s.X, dx, s.targets, 10, 30, rng, pairs=True)
+        e[1].append(err)
         e[2].append(lean(s.X, dx, s.targets, rng))
+        inside.append(abs(err[:200]) / s.own_range(a[:200], b[:200]))
     q = [1000 * np.quantile(abs(np.concatenate(x)), .95) for x in e]
-    print(f"{name:58s} {len(s.cams):4d} photos {len(s.laser):3d} shots {len(s.J):6d} seen   95 %: {q[0]:5.1f} {q[1]:6.1f}  lean {q[2]:5.1f} mm", flush=True)
+    r = np.concatenate(inside)
+    print(f"{name:52s} {len(s.cams):4d} photos {len(s.laser):3d} shots  95 %: {q[0]:5.1f} {q[1]:6.1f}  lean {q[2]:5.1f} mm   own 90 % range holds {100 * np.mean(r < 1.645):3.0f} %, "
+          f"needs x{np.quantile(r, .9) / 1.645:.1f}", flush=True)
     return q
 
 
-CASES = [
+TURN = dict(head="turning")
+FIRST = [(a, dict(TURN, find=False, **b)) for a, b in [
     ("Street 12 m, 17 mm lens", dict(away=12, lens=.017)),
     ("Street 12 m, 25 mm lens", dict(away=12, lens=.025)),
     ("Courtyard 8 m, 17 mm lens", dict(away=8, lens=.017)),
-    ("Rival: same photos, one 10 m tape, no laser", dict(away=12, lens=.017, shots=0, tape=True)),
+    ("Rival: same photos, one 10 m tape, no laser", dict(away=12, lens=.017, shots=0, tape=10)),
     ("3 places, not 5", dict(away=12, lens=.017, places=3)),
     ("4 shots at each place, not 12", dict(away=12, lens=.017, shots=4)),
     ("No photos on the walk", dict(away=12, lens=.017, walk=99)),
     ("Far 40 m, 17 mm lens", dict(away=40, lens=.017)),
     ("Far 40 m, 25 mm lens", dict(away=40, lens=.025)),
     ("Far 40 m, 50 mm lens", dict(away=40, lens=.050)),
+]]
+SECOND = [
+    ("POLE, street 12 m, 17 mm lens", dict(away=12, lens=.017)),
+    ("Turning head, beam found by the solver", dict(TURN, away=12, lens=.017)),
+    ("Rival: pole's photos, one 20 m by hand, no laser", dict(away=12, lens=.017, shots=False, tape=20)),
+    ("Pole, courtyard 8 m", dict(away=8, lens=.017)),
+    ("Pole, one way only", dict(away=12, lens=.017, heights=(2.3,))),
+    ("Pole, a stop every 3 m", dict(away=12, lens=.017, step=3)),
+    ("Pole, never turned half round", dict(away=12, lens=.017, flips=0)),
+    ("Pole, 25 mm lens", dict(away=12, lens=.025)),
+    ("Pole, far 40 m, 17 mm lens", dict(away=40, lens=.017)),
+    ("Pole, far 40 m, 25 mm lens", dict(away=40, lens=.025)),
+    ("Pole, far 40 m, 50 mm lens", dict(away=40, lens=.050)),
+    ("Pole, far 40 m, 50 mm lens, 40 m of walk", dict(away=40, lens=.050, ground=40)),
+]
+
+STAND = dict(away=12, lens=.017, shots=False, tape=20, every=3)  # the design: a light stand, no laser on it, one 20 m distance by hand
+STEADY = dict(sway_level=np.radians(.025))
+MAP = dict(STEADY, wave=.125)
+THIRD = [
+    ("STAND, street 12 m, 17 mm lens, lens map", dict(STAND, noise=MAP)),
+    ("The same without the lens map", dict(STAND, noise=STEADY)),
+    ("The same, sways like a pole", dict(STAND, noise=dict(wave=.125))),
+    ("The same, half turn only at the ends", dict(STAND, noise=MAP, every=0)),
+    ("The same, a stop every 3 m", dict(STAND, noise=MAP, step=3, every=2)),
+    ("Courtyard 8 m", dict(STAND, noise=MAP, away=8)),
+    ("Narrow courtyard 5 m", dict(STAND, noise=MAP, away=5)),
+    ("Far 40 m, 50 mm lens, 40 m of walk", dict(STAND, noise=MAP, away=40, lens=.050, ground=40)),
+    ("Turning head on a tripod, with lens map", dict(TURN, away=12, lens=.017, noise=MAP)),
 ]
 
 if __name__ == "__main__":
-    if "--check" in sys.argv:
-        run("Base", draws=60, **CASES[0][1])
-        run("Base, twice the details", draws=60, n=1800, **CASES[0][1])
-        run("Base, another house and plan of matches", draws=60, seed=7, **CASES[0][1])
-        run("Base, twice the draws", draws=120, **CASES[0][1])
+    if "--first" in sys.argv:
+        for name, how in FIRST:
+            run(name, **how)
+    elif "--second" in sys.argv:
+        for name, how in SECOND:
+            run(name, **how)
+    elif "--check" in sys.argv:
+        how = THIRD[0][1]
+        run("Stand", **how)
+        run("Stand, twice the details", n=1800, **how)
+        run("Stand, twice the draws", draws=120, **how)
+        for seed in (7, 8, 9):
+            run(f"Stand, another house and other matches, {seed}", seed=seed, **how)
     else:
-        for name, how in CASES:
+        for name, how in THIRD:
             run(name, **how)
