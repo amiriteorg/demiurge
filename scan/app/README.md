@@ -1,8 +1,25 @@
 # The scan app
 
-Bonk Scan, version 0.2. Records a room with an iPhone Pro or iPad Pro. The recording goes to a Mac, and [`scan.py`](../scan.py) makes the copy of the room there.
+Bonk Scan, version 0.3. Records a room with an iPhone Pro or iPad Pro. The recording goes to a Mac, and [`scan.py`](../scan.py) makes the copy of the room there.
 
 It is the app from the [archived Bonk repository](../../archive/README.md) (MIT, [LICENSE](LICENSE)) with a better recording. The 3D view on the phone works as before.
+
+## What you see while scanning
+
+| In the camera picture | Means |
+|---|---|
+| Dark, with stripes | Not recorded yet |
+| Amber | Recorded, but too fast, from more than 2.5 m away, or too briefly. Once more, slowly |
+| Nothing special | Done |
+
+So you wipe the room clean. An arrow points to the nearest place that you missed, when none is on the screen, and "Finish" says how many are left. Where the sensor can't see, on
+black cloth, glass and mirrors, the app stops asking after a few calm tries.
+
+"Done" follows what the Mac does with the recording: enough sure readings, near and held calmly, and two photos in which a smeared dot covers at most 6 mm of the
+surface. [`CoverageMap.swift`](BonkScan/CoverageMap.swift) remembers that for every 5 cm of surface, [`Coverage.metal`](BonkScan/Coverage.metal) draws it, and `./replay.sh my-room.scan out/` plays a
+recording on a Mac and writes what the screen would have shown.
+
+The 3D view hides behind the camera picture now. The button "3D" shows it.
 
 ## What changed in 0.2
 
@@ -15,7 +32,10 @@ It is the app from the [archived Bonk repository](../../archive/README.md) (MIT,
 | Old recordings | The ninth recording deleted the first | Nothing gets deleted. The app warns when space is short | A home has more than eight rooms |
 | To the Mac | Two files, by hand from the Files app | One button, "Send to Mac", and one file | |
 
-**Tested:** the logic that picks moments, and the file format, on a Mac ([`test.sh`](test.sh)). The app builds, and it installs on an iPhone. **Not tested yet:** a real scan with it.
+It also asks for a brighter picture only in dark rooms: in a lit one, that turned white walls into blank paper.
+
+**Tested on a Mac** ([`test.sh`](test.sh)): the logic that picks moments and that decides what is done, and the file format. **On an iPhone:** one real scan with 0.2, 3.5 minutes, 618
+photos, complete. **Not yet on an iPhone:** the new guidance of 0.3. It ran on a Mac, with a real recording and the same drawing program.
 
 ## Build
 

@@ -17,8 +17,6 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
     var onClassify: ([ClassifyItem]) -> Void = { _ in }
     /// Flat instance array from `{type:"ar"}`, 16 floats per body.
     var onARInstances: ([Float]) -> Void = { _ in }
-    /// `{type:"coverage"}`: tile side (m), the raw tile array (7 numbers per tile) and the quality stats.
-    var onCoverage: (_ tile: Float, _ tiles: CoverageTiles?, _ stats: ScanQuality?) -> Void = { _, _, _ in }
 
     private let schemeHandler: BonkSchemeHandler
     private var lastURL: URL?
@@ -39,7 +37,6 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         webView.isInspectable = true
         #endif
         super.init()
-        schemeHandler.onCoverage = { [weak self] tile, tiles in self?.onCoverage(tile, tiles, nil) }
         webView.navigationDelegate = self
         config.userContentController.add(WeakMessageHandler(self), name: "bonk")
     }
@@ -132,11 +129,6 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
             // ~60 Hz, up to ~500 bodies x 16 numbers. NSNumber -> Float is the only conversion.
             guard let numbers = body["instances"] as? [NSNumber] else { return }
             onARInstances(numbers.map(\.floatValue))
-        case "coverage":
-            // Quality stats only; the tiles arrive as raw floats at bonk://app/__coverage.
-            let tile = (body["tile"] as? NSNumber)?.floatValue ?? 0.03
-            let stats = (body["stats"] as? [String: Any]).map(ScanQuality.init)
-            onCoverage(tile, nil, stats)
         default: break
         }
     }
@@ -148,37 +140,6 @@ final class WebBridge: NSObject, WKScriptMessageHandler, WKNavigationDelegate {
         store.removeAll()
         onError("The playground crashed (likely out of memory) and was reloaded.")
         if let lastURL { webView.load(URLRequest(url: lastURL)) }
-    }
-}
-
-/// `stats` of a `{type:"coverage"}` message: how good the scan is so far.
-struct ScanQuality: Equatable, Sendable {
-    var surfels = 0
-    var areaM2 = 0.0
-    /// Share of the scanned surface at good quality, 0–100.
-    var goodPct = 0.0
-    /// Typical surface detail (sample spacing) in millimetres.
-    var detailMm = 0.0
-    var frames = 0
-    /// Overall scan quality, 0–1.
-    var quality = 0.0
-    /// What to do next, e.g. "Move closer for more detail".
-    var hint = ""
-
-    init() {}
-
-    init(_ d: [String: Any]) {
-        func num(_ key: String) -> Double {
-            guard let v = (d[key] as? NSNumber)?.doubleValue, v.isFinite else { return 0 }
-            return v
-        }
-        surfels = Int(num("surfels"))
-        areaM2 = num("areaM2")
-        goodPct = num("goodPct")
-        detailMm = num("detailMm")
-        frames = Int(num("frames"))
-        quality = min(1, max(0, num("quality")))
-        hint = (d["hint"] as? String) ?? ""
     }
 }
 
@@ -200,8 +161,6 @@ private final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
 @MainActor
 final class BonkSchemeHandler: NSObject, WKURLSchemeHandler {
     private let store: FrameStore
-    /// Coverage tiles POSTed by the page (main thread).
-    var onCoverage: (Float, CoverageTiles) -> Void = { _, _ in }
     private let root = Bundle.main.resourceURL!.appendingPathComponent("web", isDirectory: true).standardizedFileURL
 
     static let mimeTypes = [
@@ -222,16 +181,8 @@ final class BonkSchemeHandler: NSObject, WKURLSchemeHandler {
             return respond(task, data: bytes, mime: "application/octet-stream")
         }
 
-        if path == "/__coverage" {
-            guard task.request.httpMethod == "POST", let body = Self.body(of: task.request) else {
-                return respond(task, status: 400)
-            }
-            let tile = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?
-                .first(where: { $0.name == "tile" })?.value.flatMap(Float.init) ?? 0.03
-            respond(task, data: Data(), mime: "text/plain")
-            onCoverage(tile, CoverageTiles(bytes: body))
-            return
-        }
+        // The page still offers its own, coarser idea of what is missing. CoverageMap knows better.
+        if path == "/__coverage" { return respond(task, data: Data(), mime: "text/plain") }
 
         // A byte range of a saved raw capture, for the full-detail pass: the
         // page streams a scan frame by frame instead of holding ~300 MB.

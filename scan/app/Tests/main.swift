@@ -62,6 +62,60 @@ check(coach.loopMatters && !coach.loopClosed, "far from the start: end where you
 _ = coach.hear(blur: 0.5, distance: 1.5, pose: pose(0.2, 0, 0.1, turn: 0.1), at: 90)
 check(coach.loopClosed, "back at the start")
 
+// What is recorded well enough, and what needs another pass. A wall, seen by a made-up sensor of 256 x 192 dots, like the real one.
+func wall(_ map: CoverageMap, at metres: Float, times: Int, blur: Float = 2, speed: Float = 0, sure: UInt8 = 2, from p: simd_float4x4 = pose(0, 0, 0, turn: 0)) {
+    let d = [Float](repeating: metres, count: 256 * 192), t = [UInt8](repeating: sure, count: 256 * 192)
+    for i in 0..<times {
+        let look = CoverageMap.Look(pose: p, lens: [212, 212, 128, 96], width: 256, height: 192, speed: speed, photo: i % 3 == 0 ? (blur, 1450) : nil)
+        d.withUnsafeBufferPointer { d in t.withUnsafeBufferPointer { map.add(depth: d, trust: $0, look: look) } }
+    }
+}
+func middle(_ map: CoverageMap, _ z: Float) -> CoverageMap.Spot { map.spot(at: [0.02, 0.02, z]) ?? .init() }
+var map = CoverageMap()
+wall(map, at: 1.51, times: 1)
+check(CoverageMap.need(middle(map, -1.51)) != .nothing, "one look isn't enough")
+wall(map, at: 1.51, times: 11)
+check(CoverageMap.need(middle(map, -1.51)) == .nothing, "twelve calm looks from 1.5 m are")
+check(map.summary().places.isEmpty, "and then nothing is left to do there")
+map = CoverageMap()
+wall(map, at: 1.51, times: 30, blur: 25)
+check(CoverageMap.need(middle(map, -1.51)) == .calmer, "thirty smeared ones aren't: once more, slowly")
+map = CoverageMap()
+wall(map, at: 3.31, times: 60)
+check(CoverageMap.need(middle(map, -3.31)) == .closer, "from 3.3 m: go closer")
+check(map.summary().places.first?.need == .closer, "and it is on the list of places")
+map = CoverageMap()
+wall(map, at: 1.51, times: 30, sure: 0)
+check(CoverageMap.need(middle(map, -1.51)) == .nothing, "where the sensor never gets sure, the app stops asking")
+
+// Somebody walked through the picture, and is gone.
+map = CoverageMap()
+wall(map, at: 1.01, times: 2)
+let behind = [Float](repeating: 2.5, count: 256 * 192), sure = [UInt8](repeating: 2, count: 256 * 192)
+let straight = CoverageMap.Look(pose: pose(0, 0, 0, turn: 0), lens: [212, 212, 128, 96], width: 256, height: 192, speed: 0)
+for _ in 0..<12 { behind.withUnsafeBufferPointer { d in sure.withUnsafeBufferPointer { map.add(depth: d, trust: $0, look: straight); map.clearAir(depth: d, trust: $0, look: straight) } } }
+check(map.spot(at: [0.02, 0.02, -1.01])?.known != true, "what later pictures look through is forgotten")
+
+// The arrow: to a place behind the back, and not for ever.
+map = CoverageMap()
+let open = [CoverageMap.Place(at: [0, 0, 2], spots: 100, need: .more)], turned = pose(0, 0, 0, turn: .pi)
+check(map.next(open, from: pose(0, 0, 0, turn: 0))?.at == [0, 0, 2], "a place behind the back gets an arrow")
+check((0..<8).allSatisfy { _ in map.next(open, from: turned) == nil }, "none while it is on the screen")
+wall(map, at: 2.01, times: 2, blur: 25, from: turned)
+check(map.summary().places.isEmpty, "after eight seconds of trying, the app gives up on it")
+
+// The window that the graphics chip sees wraps around. Walking 13 m must bring back the right spots.
+map = CoverageMap()
+wall(map, at: 1.51, times: 12)
+var chip: [SIMD3<Int32>: Int] = [:]
+func upload(_ x: Float) { map.upload(around: [x, 0, 0]) { slot, bytes in chip[slot] = bytes.reduce(0) { $0 + Int($1) } } }
+upload(0)
+let full = chip.filter { $0.value > 0 }
+upload(13)
+check(!full.isEmpty && chip.allSatisfy { $0.value == 0 }, "13 m further the window is empty")
+upload(0)
+check(chip.filter { $0.value > 0 } == full, "and back again it shows the same")
+
 // A file that load.py must read. Twice: once complete, once cut off.
 let folder = URL(fileURLWithPath: CommandLine.arguments[1])
 let rec = HomeRecorder()

@@ -4,7 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 T=$(mktemp -d)
 trap 'rm -rf "$T"' EXIT
-xcrun swiftc -O -o "$T/test" BonkScan/ScanPace.swift BonkScan/HomeRecorder.swift Tests/main.swift
+xcrun swiftc -O -o "$T/test" BonkScan/ScanPace.swift BonkScan/CoverageMap.swift BonkScan/HomeRecorder.swift Tests/main.swift
 cp BonkScan/Assets.xcassets/AppIcon.appiconset/icon.png "$T/icon.png"
 sips -s format jpeg -z 48 64 "$T/icon.png" --out "$T/photo.jpg" >/dev/null
 "$T/test" "$T" "$T/photo.jpg"

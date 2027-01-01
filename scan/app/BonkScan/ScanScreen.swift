@@ -35,11 +35,11 @@ final class ScanModel {
     @ObservationIgnored private var scanName = CaptureRecorder.newScanName()
     /// The phone's temperature, when it matters ("Phone is warm — …").
     var heat: String?
-    /// Latest `stats` of a `{type:"coverage"}` message; nil until the web side sends one.
-    var quality: ScanQuality?
-    /// The coverage overlay in the camera view (scanning only).
+    /// What is still missing, drawn over the camera picture (scanning only).
     var showCoverage = true { didSet { updateCoverageVisibility() } }
-    /// While scanning the web view is a picture-in-picture card; tapping it toggles a larger card.
+    /// While scanning the web view waits behind the camera picture. Asked for, it is a card on top of it, and
+    /// tapping that toggles a larger one.
+    var showTwin = false
     var pipExpanded = false
 
     @ObservationIgnored let store = FrameStore()
@@ -47,7 +47,7 @@ final class ScanModel {
     @ObservationIgnored let bridge: WebBridge
     @ObservationIgnored let arView: ARView
     @ObservationIgnored private let playback: ARPlayback
-    @ObservationIgnored private let coverage: CoverageOverlay
+    @ObservationIgnored private let coverage: CoverageOverlay?
     @ObservationIgnored private var capture: FrameCapture!
     @ObservationIgnored private var started = false
     /// Bumped on restart so late classification results from an old scan are dropped.
@@ -68,20 +68,22 @@ final class ScanModel {
         // effect when the session runs person segmentation / environment texturing.
         arView.renderOptions = [.disableMotionBlur, .disableDepthOfField, .disableCameraGrain]
         playback = ARPlayback(in: arView)
-        coverage = CoverageOverlay(in: arView)
+        coverage = CoverageOverlay()
         throwHaptic = UIImpactFeedbackGenerator(style: .light)
         capture = FrameCapture(
             store: store,
             images: images,
+            overlay: coverage,
             onFrame: { [weak self] id, json in
                 guard let self, self.phase == .scanning else { return }
                 self.keyframes += 1
                 self.bridge.sendFrame(id: id, metaJSON: json)
             },
-            onTracking: { [weak self] text, ok in self?.tracking = text; self?.trackingOK = ok },
+            onTracking: { [weak self] text, ok in self?.tracking = text; self?.trackingOK = ok; self?.fitCoverage() },
             onCoach: { [weak self] news in
                 guard let self, self.phase == .scanning else { return }
                 self.coaching = news
+                self.fitCoverage()
                 if let failure = news.failure { self.error = failure }
             },
             onError: { [weak self] message in self?.error = message })
@@ -100,15 +102,6 @@ final class ScanModel {
         bridge.onSharpen = { [weak self] status in self?.sharpenStatus = status }
         bridge.onClassify = { [weak self] items in self?.classify(items) }
         bridge.onARInstances = { [weak self] instances in self?.applyAR(instances) }
-        bridge.onCoverage = { [weak self] tile, tiles, stats in
-            guard let self, self.phase == .scanning else { return }
-            if let stats {
-                self.quality = stats
-                self.surfels = stats.surfels
-                self.fusedFrames = stats.frames
-            }
-            if let tiles { self.coverage.update(tile: tile, tiles: tiles) }
-        }
         updateCoverageVisibility()
         NotificationCenter.default.addObserver(
             forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main
@@ -118,7 +111,7 @@ final class ScanModel {
         thermalChanged()
     }
 
-    /// Hot phone: fewer keyframes (FrameCapture), no coverage overlay, and a word to the user.
+    /// Hot phone: fewer keyframes (FrameCapture), at last nothing drawn over the camera picture, and a word to the user.
     private func thermalChanged() {
         switch ProcessInfo.processInfo.thermalState {
         case .serious:
@@ -204,13 +197,12 @@ final class ScanModel {
         images.removeAll()
         capture.reset()
         playback.clear()
-        coverage.clear()
         keyframes = 0; fusedFrames = 0; surfels = 0
         webReady = false; error = nil
         identified = nil; identifying = false
         savedCapture = nil
         sharpenStatus = nil
-        quality = nil
+        showTwin = false
         pipExpanded = false
         phase = .scanning
         showCoverage = true
@@ -273,8 +265,17 @@ final class ScanModel {
     }
 
     private func updateCoverageVisibility() {
-        let hot = ProcessInfo.processInfo.thermalState.rawValue >= ProcessInfo.ThermalState.serious.rawValue
-        coverage.isVisible = showCoverage && phase == .scanning && !hot
+        let hot = ProcessInfo.processInfo.thermalState == .critical
+        coverage?.draw(in: arView, showCoverage && phase == .scanning && !hot)
+    }
+
+    /// The overlay has to know which way up the phone is held.
+    func fitCoverage() { coverage?.fit(arView) }
+
+    /// The place to go to next, and which way it lies on the screen.
+    func nextPlace() -> (angle: Double, metres: Float, need: CoverageMap.Need)? {
+        guard phase == .scanning, let next = coaching?.next, let way = coverage?.bearing(to: next.at) else { return nil }
+        return (way.angle, way.metres, next.need)
     }
 
     private func applyAR(_ instances: [Float]) {
@@ -368,6 +369,7 @@ final class ScanModel {
 
 struct ScanScreen: View {
     @State private var model = ScanModel()
+    @State private var asksToFinish = false
 
     private var showsCamera: Bool { model.phase == .scanning || model.viewMode == .ar }
     /// While scanning the web view is a live 3D preview card over the camera.
@@ -388,15 +390,21 @@ struct ScanScreen: View {
                 // frame and z-order change: PiP card above the camera while scanning, full screen
                 // after Finish, covered by the camera in AR.
                 webCard(in: geo.size)
-                    .zIndex(webIsPiP ? 2 : 0)
+                    .zIndex(webIsPiP && model.showTwin ? 2 : 0)
                 Group {
                     if model.phase == .scanning { scanHUD } else { playHUD }
                 }
                 .zIndex(3)
             }
+            .onChange(of: geo.size, initial: true) { model.fitCoverage() }
         }
         .statusBarHidden(showsCamera)
         .onAppear { model.startIfNeeded() }
+        .confirmationDialog(model.coaching.map { $0.open == 1 ? "One place isn't done yet" : "\($0.open) places aren't done yet" } ?? "",
+                            isPresented: $asksToFinish, titleVisibility: .visible) {
+            Button("Finish anyway") { model.finish() }
+            Button("Keep scanning", role: .cancel) {}
+        }
     }
 
     // MARK: Web view (PiP / full screen)
@@ -460,114 +468,46 @@ struct ScanScreen: View {
 
     private var scanHUD: some View {
         VStack(spacing: 10) {
-            qualityCard
+            GuideCard(hint: hintText, guide: model.showCoverage, coaching: model.coaching,
+                      warnings: [model.heat.map { ($0, "thermometer.high") }, model.space.map { ($0, "internaldrive") }].compactMap { $0 },
+                      error: model.error)
             Spacer()
+            TimelineView(.animation(minimumInterval: 1 / 20)) { _ in
+                if model.showCoverage, let next = model.nextPlace() { PlaceArrow(angle: next.angle, metres: next.metres, need: next.need) }
+            }
             HStack(spacing: 10) {
                 Button("Cancel", role: .cancel) { model.restart() }
                     .buttonStyle(.bordered)
                     .tint(.white)
-                Toggle(isOn: $model.showCoverage) {
-                    Label("Coverage", systemImage: "square.grid.3x3.square")
+                Toggle(isOn: $model.showCoverage) { Label("Guide", systemImage: "paintbrush.fill") }
+                    .toggleStyle(.button)
+                    .buttonStyle(.bordered)
+                    .tint(model.showCoverage ? Color.bonkAccent : .white)
+                Toggle(isOn: $model.showTwin) { Label("3D", systemImage: "cube.transparent") }
+                    .labelStyle(.iconOnly)
+                    .toggleStyle(.button)
+                    .buttonStyle(.bordered)
+                    .tint(model.showTwin ? Color.bonkAccent : .white)
+                    .accessibilityLabel("Show the 3D view")
+                Button("Finish") {
+                    if model.coaching?.open ?? 0 > 0 { asksToFinish = true } else { model.finish() }
                 }
-                .toggleStyle(.button)
-                .buttonStyle(.bordered)
-                .tint(model.showCoverage ? Color.bonkAccent : .white)
-                Button("Finish") { model.finish() }
-                    .buttonStyle(.borderedProminent)
-                    .tint(Color.bonkAccent)
-                    .foregroundStyle(.black)
-                    .disabled(model.keyframes == 0)
+                .buttonStyle(.borderedProminent)
+                .tint(Color.bonkAccent)
+                .foregroundStyle(.black)
+                .disabled(model.keyframes == 0)
             }
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .controlSize(.large)
         }
         .padding()
     }
 
-    private var qualityCard: some View {
-        let q = model.quality
-        let hint = hintText
-        return HStack(spacing: 12) {
-            QualityRing(quality: q?.quality, goodPct: q?.goodPct)
-            VStack(alignment: .leading, spacing: 3) {
-                // Overlapping in a ZStack so the old and new hint cross-fade without a layout jump.
-                ZStack(alignment: .leading) {
-                    Text(hint)
-                        .font(.headline)
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.85)
-                        .id(hint)
-                        .transition(.push(from: .bottom))
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .clipped()
-                Text(metricsText)
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(.white.opacity(0.85))
-                    .contentTransition(.numericText())
-                HStack(spacing: 5) {
-                    Circle().fill(model.trackingOK ? Color.green : Color.orange).frame(width: 6, height: 6)
-                    Text(model.tracking)
-                }
-                .font(.caption2)
-                .foregroundStyle(.secondary)
-                if let c = model.coaching {
-                    HStack(spacing: 10) {
-                        Label("\(c.photos) photos", systemImage: "camera")
-                        if c.loopMatters {
-                            Label(c.loopClosed ? "Back at the start" : "End where you began",
-                                  systemImage: c.loopClosed ? "checkmark.circle.fill" : "arrow.triangle.capsulepath")
-                                .foregroundStyle(c.loopClosed ? .green : .white)
-                        }
-                    }
-                    .font(.caption2.monospacedDigit())
-                }
-                ForEach([model.heat.map { ($0, "thermometer.high") }, model.space.map { ($0, "internaldrive") }].compactMap { $0 }, id: \.0) {
-                    Label($0.0, systemImage: $0.1)
-                        .font(.caption2)
-                        .foregroundStyle(.orange)
-                }
-                if let error = model.error {
-                    Text(error).font(.caption2).foregroundStyle(.red).lineLimit(3)
-                }
-            }
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .frame(maxWidth: 520)
-        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .animation(.snappy(duration: 0.35), value: hint)
-        .animation(.default, value: metricsText)
-    }
-
     private var hintText: String {
-        if !model.webReady { return "Loading playground…" }
         if !model.trackingOK { return model.tracking }
         if let word = model.coaching?.word { return word }
-        if let hint = model.quality?.hint, !hint.isEmpty { return hint }
-        if model.keyframes == 0 { return "Point at a surface and move slowly" }
-        return "Sweep slowly over everything you want"
-    }
-
-    private var metricsText: String {
-        guard let q = model.quality else {
-            return "Keyframes \(model.keyframes) · Fused \(model.fusedFrames) · \(Self.abbreviated(model.surfels)) surfels"
-        }
-        var parts: [String] = []
-        if q.detailMm > 0 { parts.append("Detail ≈ \(Int(q.detailMm.rounded())) mm") }
-        parts.append(String(format: "%.1f m²", q.areaM2))
-        parts.append("\(Self.abbreviated(q.surfels)) surfels")
-        parts.append("\(q.frames) frames")
-        return parts.joined(separator: " · ")
-    }
-
-    /// 950 -> "950", 8_240 -> "8.2k", 182_400 -> "182k", 1_250_000 -> "1.3M".
-    static func abbreviated(_ n: Int) -> String {
-        switch n {
-        case ..<1_000: return "\(n)"
-        case ..<10_000: return String(format: "%.1fk", Double(n) / 1_000)
-        case ..<1_000_000: return "\(Int((Double(n) / 1_000).rounded()))k"
-        default: return String(format: "%.1fM", Double(n) / 1_000_000)
-        }
+        return model.showCoverage ? "Wipe the stripes away, slowly" : "Sweep slowly over everything you want"
     }
 
     // MARK: Play HUD
@@ -631,49 +571,6 @@ struct ScanScreen: View {
         if model.viewMode == .ar { lines.append("Tap to throw a ball") }
         if let error = model.error { lines.append(error) }
         return lines
-    }
-}
-
-/// Coverage quality colours, shared by the AR overlay buckets and the HUD ring.
-extension Color {
-    static let coveragePoor = Color(uiColor: CoverageOverlay.colours[0])
-    static let coverageFair = Color(uiColor: CoverageOverlay.colours[1])
-    static let coverageGood = Color(uiColor: CoverageOverlay.colours[2])
-}
-
-/// Overall scan quality (0–1) as a ring, with the share of good surface in the middle.
-struct QualityRing: View {
-    let quality: Double?
-    let goodPct: Double?
-
-    var body: some View {
-        let q = quality ?? 0
-        ZStack {
-            Circle().stroke(.white.opacity(0.18), lineWidth: 6)
-            Circle()
-                .trim(from: 0, to: q)
-                .stroke(colour(q), style: StrokeStyle(lineWidth: 6, lineCap: .round))
-                .rotationEffect(.degrees(-90))
-            VStack(spacing: -1) {
-                Text(goodPct.map { "\(Int($0.rounded()))%" } ?? "–")
-                    .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
-                    .contentTransition(.numericText())
-                Text("good")
-                    .font(.system(size: 9, weight: .medium))
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .frame(width: 54, height: 54)
-        .animation(.easeOut(duration: 0.6), value: q)
-        .animation(.default, value: goodPct)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel("Scan quality")
-        .accessibilityValue(goodPct.map { "\(Int($0.rounded())) percent good" } ?? "Not measured yet")
-    }
-
-    private func colour(_ q: Double) -> Color {
-        q < Double(CoverageOverlay.bucketBounds.0) ? .coveragePoor
-            : q < Double(CoverageOverlay.bucketBounds.1) ? .coverageFair : .coverageGood
     }
 }
 

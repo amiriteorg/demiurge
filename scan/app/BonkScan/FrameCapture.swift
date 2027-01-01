@@ -61,15 +61,6 @@ struct FrameMeta: Encodable {
     let exposureOffset: Float
 }
 
-/// What the scan screen shows about the recording, three times a second.
-struct Coaching: Sendable {
-    let word: String?
-    let photos: Int
-    let loopMatters: Bool
-    let loopClosed: Bool
-    let failure: String?
-}
-
 /// The recording that the home copy is made from.
 struct Saved: Sendable {
     let url: URL?
@@ -124,17 +115,25 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
     private var coach = ScanCoach()
     private var light = LightChoice()
     private var previous: (pose: simd_float4x4, time: TimeInterval)?
+    /// How well every bit of surface is recorded, and what draws that over the camera picture.
+    private let map = CoverageMap()
+    private let overlay: CoverageOverlay?
+    private var tidied: TimeInterval = -.infinity, counted: TimeInterval = -.infinity
+    private var counting: TimeInterval = 0
+    private var left: (open: Int, next: CoverageMap.Place?) = (0, nil)
     private let onCoach: @MainActor (Coaching) -> Void
     private let photoContext = CIContext(options: [.cacheIntermediates: false])
 
     init(store: FrameStore,
          images: KeyframeImages,
+         overlay: CoverageOverlay?,
          onFrame: @escaping @MainActor (Int, String) -> Void,
          onTracking: @escaping @MainActor (String, Bool) -> Void,
          onCoach: @escaping @MainActor (Coaching) -> Void,
          onError: @escaping @MainActor (String) -> Void) {
         self.store = store
         self.images = images
+        self.overlay = overlay
         self.onFrame = onFrame
         self.onTracking = onTracking
         self.onCoach = onCoach
@@ -185,6 +184,11 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
             self.coach = ScanCoach()
             self.light = LightChoice()
             self.previous = nil
+            self.map.clear()
+            self.overlay?.clear()
+            self.tidied = -.infinity
+            self.counted = -.infinity
+            self.left = (0, nil)
             self.recLastPose = nil
             self.recLastTime = -.infinity
             self.photoLastTime = -.infinity
@@ -221,6 +225,7 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
     private var warmedUp = false
 
     func session(_ session: ARSession, didUpdate frame: ARFrame) {
+        overlay?.show(frame)
         let camera = frame.camera
         let mapping = frame.worldMappingStatus
         guard case .normal = camera.trackingState else {
@@ -287,27 +292,36 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
         let hot = thermal == .serious || thermal == .critical
         depthPace.every = thermal == .critical ? 0.4 : hot ? 0.2 : 0.1
         calmest.every = thermal == .critical ? 2 : hot ? 1 : 1.0 / 3
-        if depthPace.due(pose, at: t) { keepDepth(frame) }
         if let stops = light.hear(offset: camera.exposureOffset) { ScanModel.setExposureBias(stops) }
 
         let blur = previous.map {
             ScanPace.blur(from: $0.pose, to: pose, seconds: t - $0.time, focal: camera.intrinsics.columns.0.x,
                           exposure: camera.exposureDuration, distance: 1.5)
         } ?? .infinity
+        if let p = previous, t > p.time {
+            speed = (ScanPace.angle(p.pose, pose) + simd_distance(ScanPace.position(p.pose), ScanPace.position(pose)) / 1.5) / Float(t - p.time)
+        }
         previous = (pose, t)
+        if depthPace.due(pose, at: t) { keepDepth(frame, speed: speed) }
         // One frame is held back at a time. ARKit only minds when an app holds many.
         guard let best = calmest.offer(frame, blur: blur, at: t) else { return }
         keepPhoto(best.frame, blur: best.blur)
         let word = coach.hear(blur: best.blur, distance: Self.middleDistance(frame), pose: pose, at: t)
-        let news = Coaching(word: word?.rawValue, photos: home.photos, loopMatters: coach.loopMatters,
-                            loopClosed: coach.loopClosed, failure: home.failure)
+        if t - counted >= max(1, 30 * counting) {  // a whole home has more to count than a room
+            counted = t
+            let began = CACurrentMediaTime(), places = map.summary().places
+            left = (places.count, map.next(places, from: pose))
+            counting = CACurrentMediaTime() - began
+        }
+        let news = Coaching(word: word?.rawValue ?? here, photos: home.photos, loopMatters: coach.loopMatters,
+                            loopClosed: coach.loopClosed, failure: home.failure, open: left.open, next: left.next)
         let onCoach = self.onCoach
         DispatchQueue.main.async { MainActor.assumeIsolated { onCoach(news) } }
     }
 
     private func keepPhoto(_ frame: ARFrame, blur: Float) {
         // With its own depth, taken in the same moment.
-        keepDepth(frame)
+        keepDepth(frame, speed: 0, blur: blur)
         let image = frame.capturedImage
         guard let jpeg = photoContext.jpegRepresentation(
             of: CIImage(cvPixelBuffer: image),
@@ -319,7 +333,12 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
         home.add(photo: jpeg, shot: shot)
     }
 
-    private func keepDepth(_ frame: ARFrame) {
+    private var speed: Float = 0
+    /// What the surface in the middle of the picture needs, in words.
+    private var here: String?
+
+    /// `blur`: of the photo that was taken with it.
+    private func keepDepth(_ frame: ARFrame, speed: Float, blur: Float? = nil) {
         guard let depth = frame.sceneDepth ?? frame.smoothedSceneDepth, let trust = depth.confidenceMap,
               CVPixelBufferGetPixelFormatType(depth.depthMap) == kCVPixelFormatType_DepthFloat32,
               CVPixelBufferGetPixelFormatType(trust) == kCVPixelFormatType_OneComponent8 else { return }
@@ -336,8 +355,25 @@ final class FrameCapture: NSObject, ARSessionDelegate, @unchecked Sendable {
         var shot = Self.shot(frame, width: w, height: h)
         shot.depth_kind = frame.sceneDepth != nil ? "raw" : "smoothed"
         metres.withUnsafeBufferPointer { m in
-            sure.withUnsafeBufferPointer { s in home.add(depth: m, trust: s, shot: shot) }
+            sure.withUnsafeBufferPointer { s in
+                home.add(depth: m, trust: s, shot: shot)
+                let look = CoverageMap.Look(pose: frame.camera.transform, lens: SIMD4(shot.lens[0], shot.lens[1], shot.lens[2], shot.lens[3]),
+                                            width: w, height: h, speed: speed,
+                                            photo: blur.map { ($0, frame.camera.intrinsics.columns.0.x) })
+                map.add(depth: m, trust: s, look: look)
+                if frame.timestamp - tidied >= 0.5 {
+                    tidied = frame.timestamp
+                    map.clearAir(depth: m, trust: s, look: look)
+                    map.seeAir(depth: m, trust: s, look: look)
+                    here = switch map.needInFront(depth: m, look: look) {
+                    case .closer: "Go closer here"
+                    case .calmer: "Once more here, slowly"
+                    default: nil
+                    }
+                }
+            }
         }
+        overlay?.update(map, around: ScanPace.position(frame.camera.transform))
     }
 
     /// Place, lens and light of a frame, with the lens scaled to a picture of this size.

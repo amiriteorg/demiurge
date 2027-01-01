@@ -31,5 +31,6 @@ what they say exists today.
 cd engine && cargo test && cargo clippy --all-targets          # our physics engine
 cd rungs/0-ruler && uv run --python 3.13 --with mujoco==4.2.0 python check.py 3   # rung 0, about two minutes
 cd scan && uv run --python 3.12 --with-requirements requirements.txt python test_scan.py   # scanning, about a minute
+cd scan && ./app/test.sh                                       # the scan app's logic and file, on a Mac
 python3 research/plot_loads.py                                 # charts of the reports, standard library only
 ```

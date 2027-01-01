@@ -1,213 +1,127 @@
-import Foundation
+import ARKit
+import CoreVideo
 import Metal
 import RealityKit
-import UIKit
+import Synchronization
 
-/// Coverage tiles, 7 floats per tile ([x, y, z, nx, ny, nz, quality]), as the page POSTs
-/// them to `bonk://app/__coverage` (raw little-endian f32). They used to arrive as a JS array in
-/// a script message: ~280k NSNumbers a second, a real share of the phone's heat.
-struct CoverageTiles: Sendable {
-    let floats: [Float]
-
-    init(floats: [Float]) { self.floats = floats }
-
-    /// Raw little-endian f32 bytes.
-    init(bytes: Data) {
-        let n = bytes.count / 4
-        var f = [Float](repeating: 0, count: n)
-        _ = f.withUnsafeMutableBytes { bytes.copyBytes(to: $0) }
-        floats = f.map { Float(bitPattern: $0.bitPattern.littleEndian) }
+/// Draws what is still missing over the live camera picture, sixty times a second, as the last step of every picture
+/// that RealityKit draws. What to draw comes from `CoverageMap`, and how from Coverage.metal:
+///
+/// - dark with stripes: not recorded yet
+/// - amber: recorded, but too fast, from too far away or too briefly
+/// - the plain camera picture: done
+///
+/// Until version 0.2 this was a small square for every 3 cm of surface, five times a second.
+///
+/// `show`, `update` and `clear` are called on the capture queue, `draw` wherever RealityKit draws.
+final class CoverageOverlay: @unchecked Sendable {
+    /// Where the newest depth picture is, and how to get from the screen to it.
+    private struct Now {
+        var depth: CVPixelBuffer?
+        var pose = matrix_identity_float4x4
+        var lens = SIMD4<Float>.zero
+        var turn = SIMD4<Float>.zero, shift = SIMD2<Float>.zero
+        var orientation = UIInterfaceOrientation.portrait
+        var screen = CGSize(width: 1, height: 1)
+        var scale: Float = 3
     }
-}
+    private struct Box: @unchecked Sendable { var now = Now() }
+    private let box = Mutex(Box())
+    private let painter: CoveragePainter
+    private var textures: CVMetalTextureCache?
 
-/// Live "what have I scanned" overlay: one small translucent square per surface tile, coloured by
-/// quality (red / amber / green). Good surface is only a faint green tint and every square is
-/// drawn smaller than its tile, so the room stays visible and the eye goes to red and amber: the
-/// places that still need a pass. (At 0.45 opacity, edge-to-edge, real scans became a wall of
-/// overlapping squares that hid the room.) All tiles of one quality bucket share ONE `LowLevelMesh`, so the
-/// overlay is three draw calls however many tiles there are (tens of thousands stay smooth).
-/// Geometry is built off the main thread; the main actor only copies it into the mesh buffers.
-@MainActor
-final class CoverageOverlay {
-    /// Floats per tile: [x,y,z, nx,ny,nz, q].
-    nonisolated static let stride = 7
-    /// Tiles float this far above the surface along their normal (metres), so they don't z-fight it.
-    nonisolated static let lift: Float = 0.002
-    /// Per bucket (poor, fair, good).
-    nonisolated static let opacities: [Float] = [0.55, 0.32, 0.14]
-    /// Squares cover this share of their tile's side, leaving a gap that shows the room.
-    nonisolated static let fill: Float = 0.62
-    /// q below these bounds -> red, amber; otherwise green.
-    nonisolated static let bucketBounds: (Float, Float) = (0.34, 0.67)
-    nonisolated static let colours: [UIColor] = [
-        UIColor(red: 1.00, green: 0.23, blue: 0.19, alpha: 1),   // poor
-        UIColor(red: 1.00, green: 0.74, blue: 0.18, alpha: 1),   // fair
-        UIColor(red: 0.20, green: 0.86, blue: 0.40, alpha: 1),   // good
-    ]
+    init?() {
+        guard let device = MTLCreateSystemDefaultDevice(), let library = device.makeDefaultLibrary(),
+              let painter = try? CoveragePainter(device: device, library: library),
+              CVMetalTextureCacheCreate(nil, nil, device, nil, &textures) == kCVReturnSuccess else { return nil }
+        self.painter = painter
+    }
 
-    let anchor = AnchorEntity(world: .zero)
-    private var buckets: [Bucket] = []
-    private var building = false
-    private var pending: (tile: Float, tiles: CoverageTiles)?
-    /// Bumped by `clear()` so a build that was in flight is dropped.
-    private var generation = 0
-
+    /// The screen's shape and which way up it is held.
     @MainActor
-    private final class Bucket {
-        let entity = ModelEntity()
-        let material: UnlitMaterial
-        var mesh: LowLevelMesh?
-        var tileCapacity = 0
-        init(material: UnlitMaterial) { self.material = material }
+    func fit(_ view: ARView) {
+        guard let scene = view.window?.windowScene, view.bounds.width > 0 else { return }
+        let way = scene.interfaceOrientation, size = view.bounds.size, scale = Float(view.contentScaleFactor)
+        box.withLock { $0.now.orientation = way; $0.now.screen = size; $0.now.scale = scale }
     }
 
-    /// Packed float3 positions (4 corners per tile) for each bucket, plus bounds.
-    struct Geometry: Sendable {
-        var positions: [[Float]] = [[], [], []]
-        var lower = [SIMD3<Float>](repeating: SIMD3(repeating: .infinity), count: 3)
-        var upper = [SIMD3<Float>](repeating: SIMD3(repeating: -.infinity), count: 3)
-        func tileCount(_ b: Int) -> Int { positions[b].count / 12 }
+    /// Switches the drawing on or off.
+    @MainActor
+    func draw(in view: ARView, _ on: Bool) {
+        view.renderCallbacks.postProcess = on ? Self.drawer(self) : nil
     }
 
-    init(in arView: ARView) {
-        for (colour, opacity) in zip(Self.colours, Self.opacities) {
-            var material = UnlitMaterial(applyPostProcessToneMap: false)
-            material.color = .init(tint: colour)
-            material.blending = .transparent(opacity: .init(floatLiteral: opacity))
-            material.faceCulling = .none
-            // Translucent and coplanar-ish: don't let tiles hide each other in the depth buffer.
-            material.writesDepth = false
-            let bucket = Bucket(material: material)
-            bucket.entity.isEnabled = false
-            anchor.addChild(bucket.entity)
-            buckets.append(bucket)
-        }
-        arView.scene.addAnchor(anchor)
+    /// Made outside the main actor: RealityKit may call it from another thread.
+    private nonisolated static func drawer(_ overlay: CoverageOverlay) -> (ARView.PostProcessContext) -> Void {
+        { context in overlay.draw(context) }
     }
 
-    var isVisible: Bool {
-        get { anchor.isEnabled }
-        set { anchor.isEnabled = newValue }
-    }
+    // MARK: From the capture queue
 
-    /// Replaces the overlay with a new set of tiles (latest wins; at most one build in flight).
-    func update(tile: Float, tiles: CoverageTiles) {
-        if building {
-            pending = (tile, tiles)
-            return
-        }
-        building = true
-        let generation = self.generation
-        Task.detached(priority: .userInitiated) { [weak self] in
-            let geometry = Self.build(tile: tile, tiles: tiles)
-            await self?.finishBuild(geometry, generation: generation)
+    func show(_ frame: ARFrame) {
+        guard let depth = (frame.smoothedSceneDepth ?? frame.sceneDepth)?.depthMap,
+              CVPixelBufferGetPixelFormatType(depth) == kCVPixelFormatType_DepthFloat32 else { return }
+        let (way, size) = box.withLock { ($0.now.orientation, $0.now.screen) }
+        guard size.width > 1 else { return }  // not on the screen yet
+        let back = frame.displayTransform(for: way, viewportSize: size).inverted()
+        let camera = frame.camera, k = camera.intrinsics
+        let sx = Float(CVPixelBufferGetWidth(depth)) / Float(camera.imageResolution.width)
+        let sy = Float(CVPixelBufferGetHeight(depth)) / Float(camera.imageResolution.height)
+        let fresh = Box(now: Now(depth: depth, pose: camera.transform,
+                                 lens: SIMD4(k.columns.0.x * sx, k.columns.1.y * sy, k.columns.2.x * sx, k.columns.2.y * sy),
+                                 turn: SIMD4(Float(back.a), Float(back.b), Float(back.c), Float(back.d)),
+                                 shift: SIMD2(Float(back.tx), Float(back.ty))))
+        box.withLock {
+            $0.now.depth = fresh.now.depth
+            $0.now.pose = fresh.now.pose
+            $0.now.lens = fresh.now.lens
+            $0.now.turn = fresh.now.turn
+            $0.now.shift = fresh.now.shift
         }
     }
 
-    func clear() {
-        generation += 1
-        pending = nil
-        for bucket in buckets {
-            bucket.entity.isEnabled = false
-            bucket.mesh?.parts.replaceAll([])
+    func update(_ map: CoverageMap, around eye: SIMD3<Float>) { painter.update(map, around: eye) }
+    func clear() { painter.clear() }
+
+    // MARK: For the arrow
+
+    /// Which way a place lies, as seen on the screen: radians clockwise from "up". Nil if it is straight ahead.
+    func bearing(to place: SIMD3<Float>) -> (angle: Double, metres: Float)? {
+        let (pose, way) = box.withLock { ($0.now.pose, $0.now.orientation) }
+        let p = pose.inverse * SIMD4(place, 1), far = simd_length(SIMD3(p.x, p.y, p.z))
+        guard far > 0.05, -p.z / far < cos(20 * .pi / 180) else { return nil }
+        // The camera's own right and up are those of a phone lying on its left side.
+        let (right, up): (Float, Float) = switch way {
+        case .portrait: (p.y, -p.x)
+        case .portraitUpsideDown: (-p.y, p.x)
+        case .landscapeLeft: (-p.x, -p.y)
+        default: (p.x, p.y)
         }
+        return (Double(atan2(right, up)), far)
     }
 
-    private func finishBuild(_ geometry: Geometry, generation: Int) {
-        building = false
-        if generation == self.generation {
-            for (b, bucket) in buckets.enumerated() {
-                upload(geometry, bucket: b, into: bucket)
+    // MARK: From RealityKit
+
+    private func draw(_ context: ARView.PostProcessContext) {
+        let now = box.withLock { $0 }.now
+        if let depth = now.depth, let textures {
+            var cut: CVMetalTexture?
+            CVMetalTextureCacheCreateTextureFromImage(nil, textures, depth, nil, .r32Float, CVPixelBufferGetWidth(depth),
+                                                      CVPixelBufferGetHeight(depth), 0, &cut)
+            if let cut, let texture = CVMetalTextureGetTexture(cut),
+               painter.draw(context.commandBuffer, picture: context.sourceColorTexture, depth: texture, target: context.targetColorTexture,
+                            look: .init(pose: now.pose, lens: now.lens, window: CoveragePainter.metres, turn: now.turn, shift: now.shift,
+                                        dots: now.scale, strength: 1)) {
+                // The chip reads the depth picture later. Until then it must stay.
+                let keep = Held(cut: cut, depth: depth)
+                context.commandBuffer.addCompletedHandler { _ in withExtendedLifetime(keep) {} }
+                return
             }
         }
-        if let next = pending {
-            pending = nil
-            update(tile: next.tile, tiles: next.tiles)
-        }
+        // Nothing to show yet: the picture as it is.
+        guard let copy = context.commandBuffer.makeBlitCommandEncoder() else { return }
+        copy.copy(from: context.sourceColorTexture, to: context.targetColorTexture)
+        copy.endEncoding()
     }
-
-    private func upload(_ geometry: Geometry, bucket b: Int, into bucket: Bucket) {
-        let count = geometry.tileCount(b)
-        guard count > 0 else {
-            bucket.entity.isEnabled = false
-            bucket.mesh?.parts.replaceAll([])
-            return
-        }
-        if bucket.mesh == nil || bucket.tileCapacity < count {
-            // Grow with headroom so a growing scan doesn't reallocate every message.
-            let capacity = max(4096, count + count / 2)
-            guard let mesh = Self.makeMesh(tileCapacity: capacity),
-                  let resource = try? MeshResource(from: mesh) else { return }
-            bucket.mesh = mesh
-            bucket.tileCapacity = capacity
-            bucket.entity.model = ModelComponent(mesh: resource, materials: [bucket.material])
-        }
-        guard let mesh = bucket.mesh else { return }
-        geometry.positions[b].withUnsafeBytes { src in
-            mesh.withUnsafeMutableBytes(bufferIndex: 0) { dst in
-                dst.baseAddress?.copyMemory(from: src.baseAddress!, byteCount: min(src.count, dst.count))
-            }
-        }
-        mesh.parts.replaceAll([
-            LowLevelMesh.Part(indexOffset: 0, indexCount: count * 6, topology: .triangle, materialIndex: 0,
-                              bounds: BoundingBox(min: geometry.lower[b], max: geometry.upper[b])),
-        ])
-        bucket.entity.isEnabled = true
-    }
-
-    /// float3 positions only (the material is unlit), uint32 indices. The index buffer is the same
-    /// two-triangles-per-quad pattern for every tile, so it is written once here, for the whole capacity.
-    private static func makeMesh(tileCapacity: Int) -> LowLevelMesh? {
-        let descriptor = LowLevelMesh.Descriptor(
-            vertexCapacity: tileCapacity * 4,
-            vertexAttributes: [.init(semantic: .position, format: .float3, offset: 0)],
-            vertexLayouts: [.init(bufferIndex: 0, bufferStride: 12)],
-            indexCapacity: tileCapacity * 6,
-            indexType: .uint32)
-        guard let mesh = try? LowLevelMesh(descriptor: descriptor) else { return nil }
-        mesh.withUnsafeMutableIndices { raw in
-            let indices = raw.bindMemory(to: UInt32.self)
-            for t in 0..<tileCapacity {
-                let v = UInt32(t * 4), i = t * 6
-                indices[i] = v; indices[i + 1] = v + 1; indices[i + 2] = v + 2
-                indices[i + 3] = v; indices[i + 4] = v + 2; indices[i + 5] = v + 3
-            }
-        }
-        return mesh
-    }
-
-    /// Background: tiles -> one quad per tile (side `tile`, centred on the point, facing the normal,
-    /// lifted along it), sorted into the three quality buckets.
-    nonisolated static func build(tile: Float, tiles: CoverageTiles) -> Geometry {
-        let numbers = tiles.floats
-        let count = numbers.count / stride
-        let half = (tile.isFinite && tile > 0 ? tile : 0.03) / 2 * fill
-        var g = Geometry()
-        for b in 0..<3 { g.positions[b].reserveCapacity(count * 12 / 2) }
-        func put(_ c: SIMD3<Float>, _ b: Int) {
-            g.positions[b].append(c.x); g.positions[b].append(c.y); g.positions[b].append(c.z)
-            g.lower[b] = simd_min(g.lower[b], c)
-            g.upper[b] = simd_max(g.upper[b], c)
-        }
-        var v = [Float](repeating: 0, count: stride)
-        for t in 0..<count {
-            for k in 0..<stride {
-                v[k] = numbers[t * stride + k]
-            }
-            let p = SIMD3(v[0], v[1], v[2])
-            var n = SIMD3(v[3], v[4], v[5])
-            let q = v[6]
-            guard p.x.isFinite, p.y.isFinite, p.z.isFinite else { continue }
-            let len = simd_length(n)
-            n = len.isFinite && len > 1e-6 ? n / len : SIMD3(0, 1, 0)
-            // Tangent frame with t × b = n, so the quad winds counter-clockwise seen from the normal side.
-            let helper: SIMD3<Float> = abs(n.y) < 0.9 ? SIMD3(0, 1, 0) : SIMD3(1, 0, 0)
-            let tu = simd_normalize(simd_cross(helper, n)) * half
-            let tv = simd_cross(n, tu)
-            let c = p + n * lift
-            let b = q.isFinite ? (q < bucketBounds.0 ? 0 : q < bucketBounds.1 ? 1 : 2) : 0
-            put(c - tu - tv, b); put(c + tu - tv, b); put(c + tu + tv, b); put(c - tu + tv, b)
-        }
-        return g
-    }
+    private struct Held: @unchecked Sendable { let cut: CVMetalTexture; let depth: CVPixelBuffer }
 }
